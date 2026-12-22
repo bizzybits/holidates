@@ -6,6 +6,10 @@ Find a holiday movie for family night. Browse 198 picks from 1939 to 2023, searc
 
 **[Download the Airtable CSV](https://raw.githubusercontent.com/bizzybits/holidates/main/holiday-romcom-watchlist.csv)** · [Setup guide](AIRTABLE-SETUP-GUIDE.md) · [Movie sources and reuse](DATA.md)
 
+## Track movie nights
+
+Check **Watched** and select one to five stars on any movie. Select the same star again to clear the rating. Each browser keeps its own ratings and checkmarks. Download the CSV in **Airtable Setup** to back them up before clearing site data. Changes do not sync to Airtable automatically.
+
 ## Start a family watchlist
 
 1. Save [holiday-romcom-watchlist.csv](holiday-romcom-watchlist.csv) using GitHub’s **Download raw file** button if the direct link opens as text.

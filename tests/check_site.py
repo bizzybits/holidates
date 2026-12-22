@@ -31,6 +31,49 @@ with sync_playwright() as pw:
         assert page.is_visible("#add") == (url == valid)
         if url == valid:
             assert page.get_attribute("#add", "href") == valid
+        if not url:
+            page.fill("#q", "Christmas in Connecticut")
+            rows = page.locator("#rows tr")
+            assert rows.count() == 2
+            movie = rows.first
+            year = movie.locator(".y").inner_text()
+            movie.locator("input").check()
+            for score in range(1, 6):
+                movie.locator(f"[data-rating='{score}']").click()
+                assert movie.locator(".filled").count() == score
+            assert not rows.last.locator("input").is_checked()
+            assert rows.last.locator(".filled").count() == 0
+            page.reload()
+            page.set_viewport_size({"width": 375, "height": 812})
+            page.fill("#q", "Christmas in Connecticut")
+            assert movie.locator("input").is_checked()
+            assert movie.locator(".filled").count() == 5
+            assert page.eval_on_selector(".tablewrap", "e => e.scrollWidth <= e.clientWidth")
+            page.click("#setupTab")
+            with page.expect_download() as download:
+                page.click("#csv")
+            with download.value.path().open(encoding="utf-8", newline="") as f:
+                tracked = [r for r in csv.DictReader(f) if r["Watched"] or r["Rating"]]
+            assert len(tracked) == 1
+            assert (tracked[0]["Title"], tracked[0]["Year"]) == ("Christmas in Connecticut", year)
+            assert (tracked[0]["Watched"], tracked[0]["Rating"]) == ("1", "5")
+            page.click("#listTab")
+            movie.locator("[data-rating='5']").click()
+            assert movie.locator(".filled").count() == 0
+            assert movie.locator("input").is_checked()
+            movie.locator("input").uncheck()
+            page.reload()
+            assert not page.locator("#rows :checked, #rows .filled").count()
+            page.click("#localAdd")
+            page.fill("[name=title]", "A new movie")
+            page.fill("[name=year]", "2027")
+            page.click("#movie button.btn:not(.ghost)")
+            assert page.inner_text("#movieTotal") == str(len(records) + 1)
+            assert page.locator(".stat b").last.inner_text().endswith("2027")
+            page.locator("#rows tr").first.locator("[data-rating='3']").click()
+            page.reload()
+            assert page.locator(".stat b").first.inner_text() == str(len(records) + 1)
+            assert page.locator("#rows tr").first.locator(".filled").count() == 3
         page.close()
     browser.close()
 print("Starter data and Airtable configuration checks passed")

@@ -19,7 +19,7 @@ page = r'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holiday Rom-Com Watchlist — 198 movies for family movie night</title>
+<title>Holiday Rom-Com Watchlist — __COUNT__ movies for family movie night</title>
 <style>
 :root{--bg:#fffaf4;--card:#fff;--ink:#2b2119;--muted:#7a6a5c;--line:#eadfd2;--accent:#b23a2e;--accent2:#1f6b5c;--chip:#f6e9dc}
 @media (prefers-color-scheme:dark){:root{--bg:#1b1613;--card:#241e1a;--ink:#f3ece4;--muted:#b9a999;--line:#3a302a;--accent:#ff8a7a;--accent2:#6fd0bd;--chip:#332a24}}
@@ -95,17 +95,17 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
   <div>
     <div class="eyebrow">❄ Family movie night</div>
     <h1>Holiday Rom-Com Watchlist</h1>
-    <p class="sub">Pick from __COUNT__ holiday favorites, from classic romances to New Year’s comedies. Find the CSV and import instructions in the Airtable Setup tab.</p>
+    <p class="sub">Pick from <span id="movieTotal">__COUNT__</span> holiday favorites, from classic romances to New Year’s comedies. Find the CSV and import instructions in the Airtable Setup tab.</p>
   </div>
 </header>
 
 <div class="stats">
-  <div class="stat"><b>__COUNT__</b>starter movies</div>
+  <div class="stat"><b>__COUNT__</b>movies</div>
   <div class="stat"><b>__CHRISTMAS__</b>Christmas</div>
   <div class="stat"><b>__HOLIDAY__</b>Holiday (incl. Hanukkah)</div>
   <div class="stat"><b>__NYE__</b>New Year's</div>
   <div class="stat"><b>__ADJ__</b>Rom-com-adjacent</div>
-  <div class="stat"><b>1939–2023</b>release years</div>
+  <div class="stat"><b>__YEARS__</b>release years</div>
 </div>
 
 <div class="tabs" role="tablist" aria-label="Movie night">
@@ -143,15 +143,16 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
   __FILTER_BUTTONS__
   <span class="count" id="count"></span>
 </div>
+<p class="count" id="tracking">Select a star to rate a movie. Select it again to clear it. Ratings and watched checkmarks stay in this browser and export with your CSV.</p>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Title</th><th aria-sort="descending">Year ↓</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
+<thead><tr><th>Title</th><th aria-sort="descending">Year ↓</th><th>Watched</th><th>Rating</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
 <tbody id="rows"></tbody>
 </table>
 </div>
 
 <footer>
-  <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. The last four columns are intentionally empty — nothing is pre-watched or pre-rated.</p>
+  <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. Watched and Rating reflect your selections. Watched On and Rated By are blank for you to fill in.</p>
   <p>IMDb search links use the movie title. The starter CSV leaves IMDb URLs blank so you can add your own links.</p>
   <p><b>Honest curation:</b> holiday comedies that lean light on romance are noted as such in their <code>Note</code> (e.g. <i>Christmas with the Kranks</i>, <i>Jingle All the Way</i>, <i>Last Holiday</i>); <i>Sleepless in Seattle</i> is the lone <code>Rom-com-adjacent</code> pick. Clearly non-holiday or non-romantic Christmas titles were left out.</p>
   <p>The CSV includes the starter list and movies added to this browser. It does not pull records from Airtable.</p>
@@ -168,7 +169,8 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function render(){
   const q = qEl.value.trim().toLowerCase();
   const out = DATA.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
-  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${d.y}</td><td><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
+  visibleMovies = out;
+  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
   countEl.textContent = out.length + ' of ' + DATA.length + ' movies';
 }
 qEl.addEventListener('input', render);
@@ -184,6 +186,7 @@ document.querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('clic
 '''
 
 body = (page.replace("__GUIDE__", guide).replace("__COUNT__", str(len(data)))
+            .replace("__YEARS__", f"{min(d['y'] for d in data)}–{max(d['y'] for d in data)}")
             .replace("__CHRISTMAS__", str(counts["Christmas"]))
             .replace("__HOLIDAY__", str(counts["Holiday"]))
             .replace("__NYE__", str(counts["New Year's"]))

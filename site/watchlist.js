@@ -56,15 +56,85 @@ localAdd.onclick = () => {
 };
 document.getElementById('cancel').onclick = () => modal.close();
 
-function updateDownload() {
+const trackingKey = 'holidates.tracking.v1';
+let tracking = new Map();
+let visibleMovies = [];
+for (const movie of DATA) movie.key = JSON.stringify([movie.t, movie.y]);
+try {
+  tracking = new Map(JSON.parse(localStorage.getItem(trackingKey) || '[]'));
+} catch {
+  message.textContent = 'Saved ratings could not be loaded. Export your changes before leaving.';
+}
+
+function trackingCells(movie) {
+  const state = tracking.get(movie.key);
+  const name = esc(movie.t + ' ' + movie.y);
+  const stars = [1,2,3,4,5].map(n =>
+    `<button type="button" data-rating="${n}" aria-label="Rate ${name} ${n} out of 5"
+      aria-pressed="${state?.rating === n}" class="${n <= state?.rating ? 'filled' : ''}">${n <= state?.rating ? '★' : '☆'}</button>`
+  ).join('');
+  return `<td class="watched"><label><input type="checkbox" aria-label="Watched ${name}" ${state?.watched ? 'checked' : ''}><span>Watched</span></label></td>
+    <td class="rating"><div role="group" aria-label="Rating for ${name}">${stars}</div></td>`;
+}
+
+rowsEl.addEventListener('click', event => {
+  const control = event.target.closest('input[type=checkbox],button[data-rating]');
+  if (!control) return;
+  const row = control.closest('tr');
+  const movie = visibleMovies[row.sectionRowIndex];
+  const state = tracking.get(movie.key) || {};
+  if (control.type === 'checkbox') {
+    state.watched = control.checked;
+  } else {
+    const score = Number(control.dataset.rating);
+    state.rating = score === state.rating ? 0 : score;
+    row.querySelectorAll('[data-rating]').forEach((button, index) => {
+      button.setAttribute('aria-pressed', state.rating === index + 1);
+      button.classList.toggle('filled', index < state.rating);
+      button.textContent = index < state.rating ? '★' : '☆';
+    });
+  }
+  if (state.watched || state.rating) tracking.set(movie.key, state);
+  else tracking.delete(movie.key);
+  try {
+    localStorage.setItem(trackingKey, JSON.stringify([...tracking]));
+  } catch {
+    message.textContent = 'Could not save in this browser. Download your CSV before leaving.';
+  }
+  updateDownload();
+});
+
+function refreshList() {
   DATA.sort((a, b) => Number(b.y) - Number(a.y));
-  if (!additions.length) return;
+  document.title = `Holiday Rom-Com Watchlist — ${DATA.length} movies for family movie night`;
+  document.getElementById('movieTotal').textContent = DATA.length;
+  const stats = document.querySelectorAll('.stat b');
+  stats[0].textContent = DATA.length;
+  kinds.forEach((kind, index) => {
+    const count = DATA.filter(movie => movie.k === kind).length;
+    stats[index + 1].textContent = count;
+    document.querySelector(`[data-k="${kind}"]`).textContent = `${kind} (${count})`;
+  });
+  const years = DATA.map(movie => Number(movie.y)).filter(Boolean);
+  stats[stats.length - 1].textContent = Math.min(...years) + '–' + Math.max(...years);
+  updateDownload();
+}
+
+function updateDownload() {
+  if (!additions.length && !tracking.size) {
+    if (download.protocol === 'blob:') URL.revokeObjectURL(download.href);
+    download.href = 'holiday-romcom-watchlist.csv';
+    return;
+  }
   const header = 'Title,Year,Kind,Note,IMDb URL,Watched,Rating,Watched On,Rated By';
   function quote(value) {
     const safe = /^[=+@-]/.test(value) ? "'" + value : String(value);
     return '"' + safe.replaceAll('"', '""') + '"';
   }
-  const lines = DATA.map(d => [d.t,d.y,d.k,d.n,d.u,'','','',''].map(quote).join(','));
+  const lines = DATA.map(d => {
+    const state = tracking.get(d.key);
+    return [d.t,d.y,d.k,d.n,d.u,state?.watched ? '1' : '',state?.rating || '','',''].map(quote).join(',');
+  });
   const csv = [header,...lines,''].join('\r\n');
   if (download.protocol === 'blob:') URL.revokeObjectURL(download.href);
   download.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
@@ -73,9 +143,11 @@ function updateDownload() {
 }
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  // New additions are prepended, so positions from the end stay stable.
+  saved.forEach((movie, i) => { movie.key = 'local-' + (saved.length - i - 1); });
   additions.push(...saved);
   DATA.unshift(...additions);
-  updateDownload();
+  refreshList();
 } catch {
   message.textContent = 'Could not load saved movies. Download your CSV before leaving.';
 }
@@ -86,6 +158,7 @@ form.onsubmit = event => {
   const fields = new FormData(form);
   const url = fields.get('url').match(/^https:\/\/(?:www\.)?imdb\.com\/title\/(tt\d+)/);
   const movie = {
+    key: 'local-' + additions.length,
     t: fields.get('title').trim(), y: fields.get('year'), k: fields.get('kind'),
     n: fields.get('note').trim(), u: url ? 'https://www.imdb.com/title/' + url[1] + '/' : ''
   };
@@ -99,6 +172,6 @@ form.onsubmit = event => {
   }
   modal.close();
   qEl.value = '';
-  updateDownload();
+  refreshList();
   document.querySelector('[data-k="all"]').click();
 };

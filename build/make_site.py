@@ -1,4 +1,10 @@
 import csv, json, html
+from pathlib import Path
+from markdown_it import MarkdownIt
+
+guide = MarkdownIt("commonmark", {"html": False}).enable("table").render(
+    Path("AIRTABLE-SETUP-GUIDE.md").read_text(encoding="utf-8")
+)
 
 rows = list(csv.DictReader(open("holiday-romcom-watchlist.csv", newline="", encoding="utf-8")))
 data = [{"t": r["Title"], "y": int(r["Year"]), "k": r["Kind"], "n": r["Note"], "u": r["IMDb URL"]} for r in rows]
@@ -64,6 +70,18 @@ a{color:var(--accent)}
 .count{color:var(--muted);font-size:14px}
 footer{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
 @media (max-width:620px){.cta{width:100%}.cta .btn{width:100%}}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:20px 0}
+button{cursor:pointer;font:inherit}
+.tabs button{background:none;color:var(--muted);border:0;border-bottom:3px solid transparent;padding:10px 4px;font-weight:700}
+.tabs [aria-selected=true]{color:var(--accent);border-color:currentColor}
+#setup{max-width:820px;overflow-wrap:anywhere}
+#setup h1{font-size:28px}
+#setup table{display:block;overflow:auto;background:var(--card)}
+dialog{width:min(420px,94vw);color:var(--ink)}
+dialog::backdrop{background:#0007}
+dialog h2{margin:0}
+dialog label{display:block;margin:12px 0;font-weight:600}
+dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400;padding:8px;border:1px solid var(--line);border-radius:7px;color:inherit;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -75,14 +93,13 @@ footer{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);color:v
     <p class="sub">__COUNT__ Christmas, holiday and New Year's romantic comedies — classics, modern theatre releases, streaming originals and TV movies — each with a one-line note and a direct IMDb link. Tracking columns are blank and ready for your family's Airtable base.</p>
   </div>
   <div class="cta">
-    <a class="btn" href="holiday-romcom-watchlist.csv" download>⬇ Download the CSV (__COUNT__ movies)</a>
-    <a class="btn ghost" href="AIRTABLE-SETUP-GUIDE.md">Read the setup guide (Markdown)</a>
+    <a class="btn" id="csv" href="holiday-romcom-watchlist.csv" download>⬇ Download the CSV (__COUNT__ movies)</a>
     <div class="small">No Airtable account needed to download</div>
   </div>
 </header>
 
 <div class="stats">
-  <div class="stat"><b>__COUNT__</b>movies</div>
+  <div class="stat"><b>__COUNT__</b>starter movies</div>
   <div class="stat"><b>__CHRISTMAS__</b>Christmas</div>
   <div class="stat"><b>__HOLIDAY__</b>Holiday (incl. Hanukkah)</div>
   <div class="stat"><b>__NYE__</b>New Year's</div>
@@ -90,53 +107,32 @@ footer{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);color:v
   <div class="stat"><b>1939–2023</b>release years</div>
 </div>
 
-<h2>1 · Import into Airtable (free plan, ~10 minutes)</h2>
-<div class="grid2">
-  <div class="card">
-    <h3>Import &amp; fix the first column</h3>
-    <ol>
-      <li>Create a free Airtable account, then <b>Create base → Start from scratch</b>.</li>
-      <li>Click <b>+ Add or import → CSV file</b>, upload <code>holiday-romcom-watchlist.csv</code>.</li>
-      <li>Turn <b>Auto-select field types OFF</b>; keep <b>Use the first row as headers ON</b>; click <b>Import</b>.</li>
-      <li>If an empty leftover first column appears: click the <code>Title</code> header → <b>Change primary field</b> → pick <code>Title</code>; then delete the old column (dropdown → <b>Delete field</b>). A primary field can't be deleted until you move it.</li>
-    </ol>
-  </div>
-  <div class="card">
-    <h3>Field types</h3>
-    <ul>
-      <li><code>Title</code> — single line text (primary)</li>
-      <li><code>Year</code> — Number (integer)</li>
-      <li><code>Kind</code> — Single select, colored options</li>
-      <li><code>Note</code> — Long text</li>
-      <li><code>IMDb URL</code> — URL</li>
-      <li><code>Watched</code> — Checkbox (blank = unchecked)</li>
-      <li><code>Rating</code> — Rating, <b>Maximum rating 5</b></li>
-      <li><code>Watched On</code> — Date</li>
-      <li><code>Rated By</code> — Single line text</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>Views</h3>
-    <ul>
-      <li><b>To Watch</b> (grid): Filter → Where <code>Watched</code> is <b>unchecked</b>.</li>
-      <li><b>Watched — Ranked</b> (grid): Filter → <code>Watched</code> is <b>checked</b>; Sort → <code>Rating</code> <b>9 → 1</b> (high to low). Ranking comes from this sort.</li>
-      <li><b>Family Gallery</b> (gallery): card size <b>Large</b>; show <code>Rating</code>, <code>Kind</code>, <code>Year</code>, <code>Note</code> on the card.</li>
-      <li>Optional <b>Browse by Kind</b>: group by <code>Kind</code>.</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>Share with family</h3>
-    <ul>
-      <li><b>Simplest &amp; free:</b> open a view → <b>Share and sync → Create link to view</b>. Anyone with the link can view it in a browser with <b>no Airtable account</b>; it is read-only and updates live.</li>
-      <li><b>To let family tick/rate:</b> invite them by email as <b>Editor</b>; they need an Airtable account. Free plan: up to <b>5 Creator/Editor collaborators</b> (including you, so about four family editors), 50 Commenters, unlimited read-only, 1,000 records/base.</li>
-      <li><b>Free-plan caveat:</b> shared view links are "anyone with the link" — passwords/domain restrictions are paid features. Share only with family.</li>
-      <li><b>Nice extra:</b> add a <code>Family Pick</code> checkbox (or <code>Suggested By</code>) column for input.</li>
-    </ul>
-  </div>
+<div class="tabs" role="tablist" aria-label="Movie night">
+  <button role="tab" id="listTab" aria-controls="list" aria-selected="true">Watchlist</button>
+  <button role="tab" id="setupTab" aria-controls="setup" aria-selected="false" tabindex="-1">Airtable Setup</button>
 </div>
-<p class="small" style="text-align:left;margin-top:12px">Full numbered steps, troubleshooting and verified-vs-not notes are in <a href="AIRTABLE-SETUP-GUIDE.md">AIRTABLE-SETUP-GUIDE.md</a>. Plan limits were checked against Airtable's Help Center in December 2026; I couldn't log into a live Airtable account to test the UI, so wording may shift slightly.</p>
-
-<h2>2 · Browse the list</h2>
+<section id="setup" role="tabpanel" aria-labelledby="setupTab" hidden tabindex="0">
+  <p><a href="AIRTABLE-SETUP-GUIDE.md" download>Download guide (Markdown)</a></p>
+  __GUIDE__
+</section>
+<section id="list" role="tabpanel" aria-labelledby="listTab">
+<div class="controls">
+  <button class="btn" id="add">+ Add movie</button>
+  <span class="count" id="status" role="status">Added movies stay in this browser and are included in your CSV.</span>
+</div>
+<dialog class="card" aria-labelledby="newTitle">
+  <form id="movie">
+    <h2 id="newTitle">Add a movie</h2>
+    <p>Only the title is required. This saves to your browser and doesn’t sync to Airtable.</p>
+    <label>Title<input name="title" required pattern=".*\S.*" autofocus maxlength="250"></label>
+    <label>Year<input type="number" name="year" min="1888" max="9999"></label>
+    <label>Kind<select name="kind"></select></label>
+    <label>Note<input name="note" maxlength="500"></label>
+    <label>IMDb URL<input type="url" name="url" placeholder="https://www.imdb.com/title/tt…" pattern="https://(www\.)?imdb\.com/title/tt[0-9]+.*" title="Use an HTTPS IMDb title link"></label>
+    <div class="controls"><button class="btn">Save movie</button>
+    <button type="button" class="btn ghost" id="cancel">Cancel</button></div>
+  </form>
+</dialog>
 <div class="controls">
   <input id="q" type="search" placeholder="Search title, year, or note…" aria-label="Search movies">
   <button class="chip on" data-k="all">All</button>
@@ -154,8 +150,9 @@ footer{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);color:v
   <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. The last four columns are intentionally empty — nothing is pre-watched or pre-rated.</p>
   <p><b>Verified:</b> every title, year and IMDb ID was matched against IMDb's public title dataset (title.basics.tsv.gz, snapshot 21 Dec 2026); all rows are feature films or TV movies, no IMDb ID repeats. <i>Remember the Night</i> is listed as 1940 (common release year; IMDb says 1939).</p>
   <p><b>Honest curation:</b> holiday comedies that lean light on romance are noted as such in their <code>Note</code> (e.g. <i>Christmas with the Kranks</i>, <i>Jingle All the Way</i>, <i>Last Holiday</i>); <i>Sleepless in Seattle</i> is the lone <code>Rom-com-adjacent</code> pick. Clearly non-holiday or non-romantic Christmas titles were left out.</p>
-  <p>Static page — no tracking, no external requests. CSV and Markdown files sit beside this page.</p>
+  <p>New movies are saved in this browser. Download the CSV to keep a copy or import them into Airtable.</p>
 </footer>
+</section>
 </div>
 <script>
 const DATA = __DATA__;
@@ -167,7 +164,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function render(){
   const q = qEl.value.trim().toLowerCase();
   const out = DATA.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
-  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${d.y}</td><td><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td><a href="${d.u}" target="_blank" rel="noopener">IMDb ↗</a></td></tr>`).join('');
+  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${d.y}</td><td><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${d.u ? `<a href="${esc(d.u)}"  target="_blank" rel="noopener">IMDb ↗</a>` : '—'}</td></tr>`).join('');
   countEl.textContent = out.length + ' of ' + DATA.length + ' movies';
 }
 qEl.addEventListener('input', render);
@@ -175,13 +172,13 @@ document.querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('clic
   document.querySelectorAll('.chip[data-k]').forEach(x => x.classList.remove('on'));
   b.classList.add('on'); active = b.dataset.k; render();
 }));
-render();
 </script>
+<script src="watchlist.js"></script>
 </body>
 </html>
 '''
 
-body = (page.replace("__COUNT__", str(len(data)))
+body = (page.replace("__GUIDE__", guide).replace("__COUNT__", str(len(data)))
             .replace("__CHRISTMAS__", str(counts["Christmas"]))
             .replace("__HOLIDAY__", str(counts["Holiday"]))
             .replace("__NYE__", str(counts["New Year's"]))

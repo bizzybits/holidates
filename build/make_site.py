@@ -110,6 +110,7 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
 
 <div class="tabs" role="tablist" aria-label="Movie night">
   <button role="tab" id="listTab" aria-controls="list" aria-selected="true">Watchlist</button>
+  <button role="tab" id="watchedTab" aria-controls="list" aria-selected="false" tabindex="-1">Watched (<span id="watchedCount">0</span>)</button>
   <button role="tab" id="setupTab" aria-controls="setup" aria-selected="false" tabindex="-1">Airtable Setup</button>
 </div>
 <section id="setup" role="tabpanel" aria-labelledby="setupTab" hidden tabindex="0">
@@ -143,11 +144,16 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
   __FILTER_BUTTONS__
   <span class="count" id="count"></span>
 </div>
-<p class="count" id="tracking">Select a star to rate a movie. Select it again to clear it. Ratings and watched checkmarks stay in this browser and export with your CSV.</p>
+<p class="count" id="tracking">Check Watched to move a movie to the Watched tab. Select a star to rate it, or select the same star to clear it. Changes stay in this browser and export with your CSV.</p>
+<p id="moveStatus" role="status"></p>
+<div id="empty" class="card" hidden>
+  <p id="emptyText"></p>
+  <button id="resetView" class="chip"></button>
+</div>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Title</th><th aria-sort="descending">Year ↓</th><th>Watched</th><th>Rating</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
-<tbody id="rows"></tbody>
+<thead><tr><th>Title</th><th id="yearHeading" aria-sort="descending">Year ↓</th><th>Watched</th><th id="ratingHeading">Rating</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
+<tbody id="rows">__STARTER_ROWS__</tbody>
 </table>
 </div>
 
@@ -168,10 +174,29 @@ let active = 'all';
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(){
   const q = qEl.value.trim().toLowerCase();
-  const out = DATA.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
+  const watchedCount = DATA.filter(d => tracking.get(d.key)?.watched).length;
+  document.getElementById('watchedCount').textContent = watchedCount;
+  const collection = DATA.filter(d => Boolean(tracking.get(d.key)?.watched) === showWatched);
+  const out = collection.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
+  if (showWatched) out.sort((a,b) => (tracking.get(b.key)?.rating || 0) - (tracking.get(a.key)?.rating || 0));
   visibleMovies = out;
   rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
-  countEl.textContent = out.length + ' of ' + DATA.length + ' movies';
+  countEl.textContent = out.length + ' of ' + collection.length + (showWatched ? ' watched' : ' to watch');
+  document.querySelector('.tablewrap').hidden = !out.length;
+  document.getElementById('empty').hidden = Boolean(out.length);
+  if (!out.length) {
+    document.getElementById('emptyText').textContent = collection.length ? 'No movies match your filters.'
+      : showWatched ? 'No watched movies yet. Check Watched on a movie to see it here.' : 'You’ve watched everything on your list.';
+    const reset = document.getElementById('resetView');
+    reset.textContent = collection.length ? 'Clear filters' : showWatched ? 'Open Watchlist' : 'See watched movies';
+    reset.onclick = () => {
+      if (collection.length) {
+        clearFilters();
+        render();
+        qEl.focus();
+      } else selectTab(document.getElementById(showWatched ? 'listTab' : 'watchedTab'));
+    };
+  }
 }
 qEl.addEventListener('input', render);
 document.querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('click', () => {
@@ -180,12 +205,21 @@ document.querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('clic
 }));
 </script>
 <script src="config.js"></script>
-<script src="watchlist.js"></script>
+<script>__WATCHLIST_JS__</script>
 </body>
 </html>
 '''
 
-body = (page.replace("__GUIDE__", guide).replace("__COUNT__", str(len(data)))
+# Include readable starter rows even when scripts are blocked or unavailable.
+starter_rows = "".join(
+    f'<tr><td class="t">{html.escape(d["t"])}</td><td class="y">{d["y"]}</td>'
+    f'<td></td><td></td><td class="category">{html.escape(d["k"])}</td>'
+    f'<td class="n">{html.escape(d["n"])}</td><td></td></tr>'
+    for d in data
+)
+body = (page.replace("__STARTER_ROWS__", starter_rows)
+            .replace("__WATCHLIST_JS__", Path("site/watchlist.js").read_text(encoding="utf-8"))
+            .replace("__GUIDE__", guide).replace("__COUNT__", str(len(data)))
             .replace("__YEARS__", f"{min(d['y'] for d in data)}–{max(d['y'] for d in data)}")
             .replace("__CHRISTMAS__", str(counts["Christmas"]))
             .replace("__HOLIDAY__", str(counts["Holiday"]))

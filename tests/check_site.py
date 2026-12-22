@@ -38,13 +38,24 @@ with sync_playwright() as pw:
             assert rows.count() == 2
             movie = rows.first
             year = movie.locator(".y").inner_text()
-            movie.locator("input").check()
+            movie.locator("input").click()
+            assert rows.count() == 1 and movie.locator(".y").inner_text() != year
+            assert not movie.locator("input").is_checked()
+            assert movie.locator(".filled").count() == 0
+            page.click("#watchedTab")
+            assert rows.count() == 1 and movie.locator(".y").inner_text() == year
+            assert page.inner_text("#watchedCount") == "1"
             for score in range(1, 6):
                 movie.locator(f"[data-rating='{score}']").click()
                 assert movie.locator(".filled").count() == score
+            page.click("#listTab")
+            page.fill("#q", "Christmas in Connecticut")
+            assert rows.count() == 1
             assert not rows.last.locator("input").is_checked()
             assert rows.last.locator(".filled").count() == 0
             page.reload()
+            assert rows.count() == len(records) - 1
+            page.click("#watchedTab")
             page.set_viewport_size({"width": 375, "height": 812})
             page.fill("#q", "Christmas in Connecticut")
             assert movie.locator("input").is_checked()
@@ -58,11 +69,32 @@ with sync_playwright() as pw:
             assert len(tracked) == 1
             assert (tracked[0]["Title"], tracked[0]["Year"]) == ("Christmas in Connecticut", year)
             assert (tracked[0]["Watched"], tracked[0]["Rating"]) == ("1", "5")
-            page.click("#listTab")
+            page.click("#watchedTab")
             movie.locator("[data-rating='5']").click()
             assert movie.locator(".filled").count() == 0
             assert movie.locator("input").is_checked()
-            movie.locator("input").uncheck()
+            movie.locator("input").click()
+            assert rows.count() == 0 and page.is_visible("#empty")
+            page.click("#resetView")
+            assert rows.count() == len(records)
+            page.fill("#q", "not-a-real-film-xyzzz")
+            assert page.is_visible("#empty")
+            page.click("#resetView")
+            assert rows.count() == len(records)
+            movie.locator("[data-rating='2']").click()
+            movie.locator("input").click()
+            movie.locator("[data-rating='4']").click()
+            movie.locator("input").click()
+            page.click("#watchedTab")
+            assert rows.count() == 2
+            assert movie.locator(".filled").count() == 4
+            assert rows.last.locator(".filled").count() == 2
+            movie.locator("input").click()
+            movie.locator("input").click()
+            page.click("#listTab")
+            assert movie.locator(".filled").count() == 2
+            movie.locator("[data-rating='2']").click()
+            rows.nth(1).locator("[data-rating='4']").click()
             page.reload()
             assert not page.locator("#rows :checked, #rows .filled").count()
             page.click("#localAdd")
@@ -76,5 +108,9 @@ with sync_playwright() as pw:
             assert page.locator(".stat b").first.inner_text() == str(len(records) + 1)
             assert page.locator("#rows tr").first.locator(".filled").count() == 3
         page.close()
+    fallback = browser.new_page(java_script_enabled=False)
+    fallback.goto((site / "index.html").resolve().as_uri())
+    assert fallback.locator("#rows tr").count() == len(records)
+    assert fallback.locator("#rows tr").first.is_visible()
     browser.close()
 print("Starter data and Airtable configuration checks passed")

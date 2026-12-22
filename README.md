@@ -8,7 +8,7 @@ Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, searc
 
 ## Track movie nights
 
-Check **Watched** and select one to five stars on any movie. Select the same star again to clear the rating. Each browser keeps its own ratings and checkmarks. Download the CSV in **Airtable Setup** to back them up before clearing site data. Changes do not sync to Airtable automatically.
+Check **Watched** to move a movie from **Watchlist** to **Watched**, where the highest ratings appear first. Uncheck it to move it back without losing its rating. Select one to five stars on any movie. Select the same star again to clear the rating. Each browser keeps its own ratings and checkmarks. Download the CSV in **Airtable Setup** to back them up before clearing site data. Changes do not sync to Airtable automatically.
 
 ## Start a family watchlist
 

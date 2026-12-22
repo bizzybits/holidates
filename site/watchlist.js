@@ -1,17 +1,43 @@
 const tabs = [...document.querySelectorAll('[role=tab]')];
+let showWatched = false;
+const panel = document.getElementById('list');
+const moveStatus = document.getElementById('moveStatus');
+function clearFilters() {
+  active = 'all';
+  qEl.value = '';
+  document.querySelectorAll('.chip[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === active));
+}
 function selectTab(tab) {
   for (const item of tabs) {
     const selected = item === tab;
     item.setAttribute('aria-selected', selected);
     item.tabIndex = selected ? 0 : -1;
-    document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+  }
+  panel.hidden = tab.id === 'setupTab';
+  document.getElementById('setup').hidden = !panel.hidden;
+  if (!panel.hidden) {
+    const nextWatched = tab.id === 'watchedTab';
+    if (showWatched !== nextWatched) clearFilters();
+    showWatched = nextWatched;
+    panel.setAttribute('aria-labelledby', tab.id);
+    moveStatus.textContent = '';
+    document.getElementById('localAdd').closest('.controls').hidden = showWatched;
+    document.getElementById('tracking').textContent = showWatched
+      ? 'Highest ratings first. Uncheck Watched to return a movie to your Watchlist and keep its rating.'
+      : 'Check Watched to move a movie to the Watched tab. Select a star to rate it, or select the same star to clear it. Changes stay in this browser and export with your CSV.';
+    for (const [name, sorted] of [['year', !showWatched], ['rating', showWatched]]) {
+      const heading = document.getElementById(name + 'Heading');
+      heading.textContent = (name === 'year' ? 'Year' : 'Rating') + (sorted ? ' ↓' : '');
+      heading.setAttribute('aria-sort', sorted ? 'descending' : 'none');
+    }
+    render();
   }
   tab.focus();
 }
 tabs.forEach((tab, index) => {
   tab.onclick = () => selectTab(tab);
   tab.onkeydown = event => {
-    const next = {Home:0, End:1, ArrowRight:1-index, ArrowLeft:1-index}[event.key];
+    const next = {Home:0, End:tabs.length-1, ArrowRight:(index+1)%tabs.length, ArrowLeft:(index+tabs.length-1)%tabs.length}[event.key];
     if (typeof next === 'number') {
       event.preventDefault();
       selectTab(tabs[next]);
@@ -102,6 +128,14 @@ rowsEl.addEventListener('click', event => {
     message.textContent = 'Could not save in this browser. Download your CSV before leaving.';
   }
   updateDownload();
+  if (control.type === 'checkbox') {
+    moveStatus.textContent = movie.t + ' moved to ' + (state.watched ? 'Watched' : 'Watchlist') + '.';
+    render();
+  } else if (showWatched) {
+    render();
+    const index = visibleMovies.indexOf(movie);
+    rowsEl.rows[index].querySelector('[data-rating="' + control.dataset.rating + '"]').focus({preventScroll:true});
+  }
 });
 
 function refreshList() {

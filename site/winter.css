@@ -24,7 +24,7 @@ header:after{
 header .eyebrow{font-size:12px;color:#ffdf95;letter-spacing:.13em;font-weight:750;text-transform:uppercase;margin-bottom:8px}
 header h1{font-size:clamp(30px,4.2vw,46px);letter-spacing:-.035em}
 header .sub{color:#deeffa;max-width:53%}
-.cta{align-items:flex-start;margin-top:18px;min-width:0}
+.cta{align-items:flex-start;min-width:0}
 .btn:not(.ghost){background:#b9203b;border-color:#b9203b}
 #csv{background:#ffdf95;color:#172f43;border-color:#ffdf95}
 .stat,.tablewrap,#setup{box-shadow:0 3px 10px #082d4810}

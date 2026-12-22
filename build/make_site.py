@@ -91,11 +91,7 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
   <div>
     <div class="eyebrow">❄ Family movie night</div>
     <h1>Holiday Rom-Com Watchlist</h1>
-    <p class="sub">Pick from __COUNT__ holiday favorites, from classic romances to New Year’s comedies. Download the list to start tracking family movie nights in Airtable.</p>
-  </div>
-  <div class="cta">
-    <a class="btn" id="csv" href="holiday-romcom-watchlist.csv" download>⬇ Download the CSV (__COUNT__ movies)</a>
-
+    <p class="sub">Pick from __COUNT__ holiday favorites, from classic romances to New Year’s comedies. Find the CSV and import instructions in the Airtable Setup tab.</p>
   </div>
 </header>
 
@@ -113,6 +109,9 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
   <button role="tab" id="setupTab" aria-controls="setup" aria-selected="false" tabindex="-1">Airtable Setup</button>
 </div>
 <section id="setup" role="tabpanel" aria-labelledby="setupTab" hidden tabindex="0">
+  <div class="cta">
+    <a class="btn" id="csv" href="holiday-romcom-watchlist.csv" download>⬇ Download the CSV (__COUNT__ movies)</a>
+  </div>
   <p><a href="AIRTABLE-SETUP-GUIDE.md" download>Download guide (Markdown)</a></p>
   __GUIDE__
 </section>

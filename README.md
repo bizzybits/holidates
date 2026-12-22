@@ -6,8 +6,6 @@ Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, searc
 
 **[Download the Airtable CSV](https://raw.githubusercontent.com/bizzybits/holidates/main/holiday-romcom-watchlist.csv)** · [Setup guide](AIRTABLE-SETUP-GUIDE.md) · [Movie sources and reuse](DATA.md)
 
-Both lists show small poster thumbnails. For a movie you add locally, include its IMDb title URL to request a poster. A snowflake appears when artwork is unavailable. See [poster sources and privacy](DATA.md#poster-thumbnails).
-
 ## Track movie nights
 
 Check **Watched** to move a movie from **Watchlist** to **Watched**, where the highest ratings appear first. Uncheck it to move it back without losing its rating. Select one to five stars on any movie. Select the same star again to clear the rating. Each browser keeps its own ratings and checkmarks. Download the CSV in **Airtable Setup** to back them up before clearing site data. Changes do not sync to Airtable automatically.
@@ -42,10 +40,6 @@ python3 build/make_site.py
 ```
 
 Open `site/index.html` to preview the watchlist.
-
-### Serve poster thumbnails from your own site
-
-The regular build loads poster images from MetaHub. For a deployment with local copies, confirm you have permission to host the artwork and run `python3 build/prepare_posters.py` after rebuilding. Publish only `deploy/with-posters/`. The thumbnail files stay out of Git. The optional form configuration for that build belongs in `deploy/with-posters/config.js`.
 
 ## Optional Airtable form
 

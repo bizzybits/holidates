@@ -20,8 +20,8 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch()
     for url in ("", valid, "https://airtable.com.example.org/appX/pagY/form"):
         page = browser.new_page()
-        # The list and tracking must work even when the remote host is offline.
-        page.route("https://images.metahub.space/**", lambda route: route.abort())
+        requests = []
+        page.on("request", lambda request: requests.append(request.url))
         if url:
             page.route("**/config.js", lambda route: route.fulfill(
                 content_type="application/javascript",
@@ -30,13 +30,11 @@ with sync_playwright() as pw:
         page.wait_for_selector("#rows tr")
         assert page.locator("#rows tr").count() == len(records)
         assert page.locator("#rows a[href^='https://www.imdb.com/find/']").count() == len(records)
+        assert page.locator("#rows img, #rows .poster").count() == 0
         assert page.is_visible("#localAdd")
         assert page.is_visible("#add") == (url == valid)
         if url == valid:
             assert page.get_attribute("#add", "href") == valid
-        assert page.locator("#rows .poster").count() == len(records)
-        page.locator("#rows .poster").first.scroll_into_view_if_needed()
-        page.wait_for_function("!document.querySelector('#rows .poster').querySelector('img')")
         if not url:
             page.fill("#q", "Christmas in Connecticut")
             rows = page.locator("#rows tr")
@@ -49,7 +47,7 @@ with sync_playwright() as pw:
             assert movie.locator(".filled").count() == 0
             page.click("#watchedTab")
             assert rows.count() == 1 and movie.locator(".y").inner_text() == year
-            assert movie.locator(".poster").is_visible()
+            assert movie.locator("img, .poster").count() == 0
             assert page.inner_text("#watchedCount") == "1"
             for score in range(1, 6):
                 movie.locator(f"[data-rating='{score}']").click()
@@ -113,13 +111,12 @@ with sync_playwright() as pw:
             page.reload()
             assert page.locator(".stat b").first.inner_text() == str(len(records) + 1)
             assert page.locator("#rows tr").first.locator(".filled").count() == 3
+        assert not any("metahub.space" in url for url in requests)
         page.close()
     fallback = browser.new_page(java_script_enabled=False)
-    fallback.route("https://images.metahub.space/**", lambda route: route.abort())
     fallback.goto((site / "index.html").resolve().as_uri())
     assert fallback.locator("#rows tr").count() == len(records)
     assert fallback.locator("#rows tr").first.is_visible()
-    posters = fallback.locator("#rows .poster img[loading=lazy][referrerpolicy=no-referrer]")
-    assert len(set(posters.evaluate_all("imgs => imgs.map(img => img.src)"))) == len(records)
+    assert fallback.locator("#rows img, #rows .poster").count() == 0
     browser.close()
 print("Starter data and Airtable configuration checks passed")

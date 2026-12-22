@@ -1,11 +1,18 @@
-# holidates
-holiday movies!
+# Holidates
+
+Find a holiday movie for family night. Browse 198 picks from 1939 to 2023, search by title or year, and filter by holiday. The newest releases appear first.
 
 **Live watchlist** · <https://holiday-romcom-watchlist.hivecodes.app/>
 
-Import the [198-movie CSV](holiday-romcom-watchlist.csv) using the [Airtable setup guide](AIRTABLE-SETUP-GUIDE.md).
+**[Download the Airtable CSV](https://raw.githubusercontent.com/bizzybits/holidates/main/holiday-romcom-watchlist.csv)** · [Setup guide](AIRTABLE-SETUP-GUIDE.md) · [Movie sources and reuse](DATA.md)
 
-Keep family ratings and viewing history in Airtable. The CSV is a blank template for tracking.
+## Start a family watchlist
+
+1. Save [holiday-romcom-watchlist.csv](holiday-romcom-watchlist.csv) using GitHub’s **Download raw file** button if the direct link opens as text.
+2. Import the CSV into a new Airtable table using the first row as headers. If you already track movies, compare the new table with your existing one before combining them. Match on both title and year because some films share a title.
+3. Follow the [setup guide](AIRTABLE-SETUP-GUIDE.md) to create **To Watch** and **Watched — Ranked** views.
+
+Each row includes the title, year, category and a short note. The IMDb URL and four tracking fields start blank. The website offers IMDb searches and lets you export movies added in your browser. The starter file does not include changes made in Airtable.
 
 ## Screenshots
 
@@ -15,7 +22,11 @@ Keep family ratings and viewing history in Airtable. The CSV is a blank template
 | --- | --- |
 | ![Mobile watchlist with search, category filters and movie count](docs/screenshots/mobile.png) | ![Airtable Setup tab with CSV download and field descriptions](docs/screenshots/setup.png) |
 
-## Rebuild the site
+## Run locally
+
+Open `site/index.html` in a browser to try the watchlist without installing anything.
+
+### Rebuild the site
 
 From the repository root, run these commands with Python 3. Install the Markdown renderer as shown below.
 

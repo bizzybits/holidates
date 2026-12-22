@@ -3,7 +3,7 @@
 **Files:** `holiday-romcom-watchlist.csv` (198 movies) and this guide.
 **Time:** about 10 minutes, no paid plan needed.
 
-The CSV has 198 verified Christmas, holiday and New Year's romantic comedies (plus one rom-com-adjacent), with an IMDb link for every row. The columns are:
+The CSV includes 198 curated movies. You can add your own IMDb links after import.
 
 | Column | What it holds |
 | --- | --- |
@@ -11,7 +11,7 @@ The CSV has 198 verified Christmas, holiday and New Year's romantic comedies (pl
 | `Year` | Release year |
 | `Kind` | Christmas / Holiday / New Year's / Rom-com-adjacent |
 | `Note` | A one-line "what it is / why it fits" |
-| `IMDb URL` | Direct IMDb title link |
+| `IMDb URL` | Optional personal title link (blank initially) |
 | `Watched` | Blank — a checkbox you tick |
 | `Rating` | Blank — 1–5 stars you set |
 | `Watched On` | Blank — date |
@@ -158,7 +158,7 @@ Read-only viewers cannot change anything. To let someone tick `Watched` or add a
 
 ## 6. What is verified vs. not
 
-- **Verified:** all 198 titles, years, and IMDb title IDs were matched against IMDb's public title dataset (`title.basics.tsv.gz`, snapshot dated 21 Dec 2026); every row is a `movie` or `tvMovie` entry and no IMDb ID is repeated. Years follow IMDb's start year, except *Remember the Night* (shown as 1940, its common release year; IMDb lists 1939).
+- **Watchlist:** The starter CSV has 198 distinct title and year pairs. The IMDb URL and four tracking fields start empty. The website builds IMDb search links from movie titles.
 - **Verified from Airtable's Help Center (Dec 2026):** Free-plan limits (1,000 records/base, 5 Creator/Editor collaborators, 50 Commenters, unlimited read-only), view share links being read-only for non-account viewers, "Anyone with the link" default access, paid-only password/domain restrictions on links, the primary-field change flow, Rating field maximum range 1–10 (we use 5), and the CSV import screen labels.
 - **Not verified live:** I could not sign in to Airtable, so menu labels may shift slightly and the exact count of "5 editors" including the owner is my reading of the help text. If a label differs, look for the same idea (e.g., "Share" instead of "Share and sync").
 - **Curated judgment calls:** the list is intentionally imperfect-honest. Entries that are holiday comedies leaning light on romance (e.g. *Christmas with the Kranks*, *Jingle All the Way*, *Last Holiday*, *Office Christmas Party*) are flagged by their `Note`; *Sleepless in Seattle* is the one `Rom-com-adjacent` entry. Clearly non-holiday or non-romantic Christmas titles were left out, and the list was trimmed to 198 notable picks rather than every Hallmark-style title ever made.

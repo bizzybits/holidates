@@ -26,7 +26,30 @@ const modal = form.closest('dialog');
 const download = document.getElementById('csv');
 const additions = [];
 for (const kind of kinds) form.elements.kind.add(new Option(kind, kind));
-document.getElementById('localAdd').onclick = () => {
+function movieLink(movie) {
+  const direct = /^https:\/\/(?:www\.)?imdb\.com\/title\/tt\d+\/?$/.test(movie.u);
+  const href = direct ? movie.u : 'https://www.imdb.com/find/?q=' + encodeURIComponent(movie.t) + '&s=tt';
+  return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${direct ? 'IMDb' : 'Search'} ↗</a>`;
+}
+
+const localAdd = document.getElementById('localAdd');
+const formUrl = window.HOLIDATES_FORM_URL || '';
+if (/^https:\/\/airtable\.com\/(?:app\w+\/pag\w+\/form|shr\w+)\/?$/.test(formUrl)) {
+  const add = document.createElement('a');
+  add.id = 'add';
+  add.className = 'btn';
+  add.href = formUrl;
+  add.target = '_blank';
+  add.rel = 'noopener noreferrer';
+  add.textContent = '+ Add movie';
+  localAdd.before(add);
+  localAdd.classList.add('ghost');
+  localAdd.textContent = 'Add to this browser only';
+  message.textContent = 'Add movie opens Airtable in a new tab. Submissions appear in Airtable only.';
+} else if (formUrl) {
+  message.textContent = 'Invalid Airtable form link. You can still save movies in this browser.';
+}
+localAdd.onclick = () => {
   form.reset();
   if (active !== 'all') form.elements.kind.value = active;
   modal.showModal();

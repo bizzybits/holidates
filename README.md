@@ -22,9 +22,43 @@ From the repository root, run these commands with Python 3. Install the Markdown
 ```sh
 python3 -m pip install markdown-it-py
 python3 build/make_site.py
-cp holiday-romcom-watchlist.csv AIRTABLE-SETUP-GUIDE.md site/
 ```
 
 Open `site/index.html` to preview the watchlist.
 
-The Airtable Setup tab displays the Markdown guide. **+ Add movie** opens the Airtable form in a new tab. Submissions go to Airtable and do not sync back to the static list or CSV. **Add to this browser only** saves rows in the current browser only. Download the CSV to export the full list, including your additions. Clearing site data removes locally saved rows.
+## Optional Airtable form
+
+By default, **+ Add movie** saves to the current browser. Use **Airtable Setup** to export the CSV before clearing site data.
+
+To accept submissions in your own base, publish an Airtable form for your watchlist table. Choose who may submit in Airtable. Copy the site into a fresh deployment directory after building.
+
+```sh
+mkdir -p deploy
+cp -R site/. deploy/
+```
+
+Edit `deploy/config.js` and replace the empty string with the form’s share link, for example
+
+```js
+window.HOLIDATES_FORM_URL = "https://airtable.com/appEXAMPLE/pagEXAMPLE/form";
+```
+
+Publish the contents of `deploy/`. Reapply your configuration after copying a new build. The deployment directory is ignored by Git, but every visitor can see the deployed form URL. Keep API tokens out of this file. Use a direct Airtable form link without query parameters.
+
+With a valid URL, **+ Add movie** opens the form and **Add to this browser only** keeps the local option. Airtable submissions do not sync back to this static site or its CSV.
+
+## License and data
+
+The Holidates software is available under the [MIT License](LICENSE). The movie collection, notes and embedded watchlist data are excluded. See [watchlist sources and reuse](DATA.md) before redistributing the content.
+
+## Check the build
+
+After rebuilding, run the browser checks from the repository root.
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tests/check_site.py
+```
+
+These checks use a sample form URL and do not submit any records.

@@ -102,8 +102,8 @@ dialog::backdrop{background:#0007}
 dialog h2{margin:0}
 dialog label{display:block;margin:12px 0;font-weight:600}
 dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400;padding:8px;border:1px solid var(--line);border-radius:7px;color:inherit;background:var(--bg)}
+__WINTER_CSS__
 </style>
-<link rel="stylesheet" href="winter.css">
 </head>
 <body>
 <div class="wrap">
@@ -175,7 +175,7 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
 
 <footer>
   <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. Watched and Rating reflect your selections. Watched On and Rated By are blank for you to fill in.</p>
-  <p>Poster thumbnails are served by MetaHub. Artwork belongs to its respective rights holders.</p>
+  <p>Poster artwork via MetaHub. Artwork belongs to its respective rights holders.</p>
   <p>IMDb search links use the movie title. The starter CSV leaves IMDb URLs blank so you can add your own links.</p>
   <p><b>Honest curation:</b> holiday comedies that lean light on romance are noted as such in their <code>Note</code> (e.g. <i>Christmas with the Kranks</i>, <i>Jingle All the Way</i>, <i>Last Holiday</i>); <i>Sleepless in Seattle</i> is the lone <code>Rom-com-adjacent</code> pick. Clearly non-holiday or non-romantic Christmas titles were left out.</p>
   <p>The CSV includes the starter list and movies added to this browser. It does not pull records from Airtable.</p>
@@ -235,6 +235,7 @@ starter_rows = "".join(
     for d in data
 )
 body = (page.replace("__STARTER_ROWS__", starter_rows)
+            .replace("__WINTER_CSS__", Path("site/winter.css").read_text(encoding="utf-8"))
             .replace("__WATCHLIST_JS__", Path("site/watchlist.js").read_text(encoding="utf-8"))
             .replace("__GUIDE__", guide).replace("__COUNT__", str(len(data)))
             .replace("__YEARS__", f"{min(d['y'] for d in data)}–{max(d['y'] for d in data)}")

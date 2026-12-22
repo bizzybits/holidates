@@ -43,6 +43,10 @@ python3 build/make_site.py
 
 Open `site/index.html` to preview the watchlist.
 
+### Serve poster thumbnails from your own site
+
+The regular build loads poster images from MetaHub. For a deployment with local copies, confirm you have permission to host the artwork and run `python3 build/prepare_posters.py` after rebuilding. Publish only `deploy/with-posters/`. The thumbnail files stay out of Git. The optional form configuration for that build belongs in `deploy/with-posters/config.js`.
+
 ## Optional Airtable form
 
 By default, **+ Add movie** saves to the current browser. Use **Airtable Setup** to export the CSV before clearing site data.

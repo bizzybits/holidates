@@ -15,3 +15,9 @@ Five records use these references for the title and release year.
 The starter file leaves IMDb URLs blank. Each search link uses the movie title, and visitors can enter their own links for locally added movies. No IMDb dataset download is needed. See IMDb’s [linking guidelines](https://help.imdb.com/article/imdb/general-information/how-do-i-link-to-a-specific-page-on-your-site/GTRTF6K8UA9JP9QQ) and [dataset restrictions](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX).
 
 The MIT license covers the software. It excludes the CSV, editorial notes, movie selection and embedded copies of that content. No license to third-party material is granted. For a separate distribution, supply your own list or confirm the rights for the content you use. Earlier Git revisions contain direct IMDb links and the original deployment’s form address.
+
+## Poster thumbnails
+
+The title and year pairs in `build/posters.json` map to poster identifiers matched through Stremio’s Cinemeta catalog. The browser loads small thumbnails directly from `images.metahub.space` as rows approach the screen. For a local addition, supplying an IMDb link enables the same lookup using the title ID. The host receives the requested ID and normal network information such as your IP address. The request omits the page referrer, ratings and watch history.
+
+The starter CSV contains no poster images or identifiers. Artwork remains the property of its respective rights holders and is excluded from the MIT license. Availability may change. Confirm usage rights for your own deployment.

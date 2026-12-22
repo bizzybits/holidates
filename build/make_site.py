@@ -1,4 +1,4 @@
-import csv, json, html
+import csv, json, html, re
 from pathlib import Path
 from markdown_it import MarkdownIt
 
@@ -11,6 +11,22 @@ with open("holiday-romcom-watchlist.csv", newline="", encoding="utf-8") as sourc
 if any(r[field] for r in rows for field in ("IMDb URL", "Watched", "Rating", "Watched On", "Rated By")):
     raise ValueError("Keep links and family tracking data out of the public starter CSV.")
 data = [{"t": r["Title"], "y": int(r["Year"]), "k": r["Kind"], "n": r["Note"], "u": r["IMDb URL"]} for r in rows]
+posters = json.loads(Path("build/posters.json").read_text(encoding="utf-8"))
+for movie in data:
+    key = f'{movie["t"]} ({movie["y"]})'
+    poster = posters.get(key, "")
+    if poster and not re.fullmatch(r"tt[0-9]+", poster):
+        raise ValueError(f"Invalid poster reference for {key}")
+    movie["poster"] = poster
+
+def title_cell(movie):
+    image = ""
+    if movie["poster"]:
+        image = (f'<img src="https://images.metahub.space/poster/small/{movie["poster"]}/img" '
+                 'alt="" width="48" height="72" loading="lazy" decoding="async" referrerpolicy="no-referrer">')
+    return (f'<div class="movieTitle"><span class="poster" aria-hidden="true">{image}</span>'
+            f'<span>{html.escape(movie["t"])}</span></div>')
+
 kinds = ["Christmas", "Holiday", "New Year's", "Rom-com-adjacent"]
 counts = {k: sum(1 for d in data if d["k"] == k) for k in kinds}
 
@@ -159,6 +175,7 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
 
 <footer>
   <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. Watched and Rating reflect your selections. Watched On and Rated By are blank for you to fill in.</p>
+  <p>Poster thumbnails are served by MetaHub. Artwork belongs to its respective rights holders.</p>
   <p>IMDb search links use the movie title. The starter CSV leaves IMDb URLs blank so you can add your own links.</p>
   <p><b>Honest curation:</b> holiday comedies that lean light on romance are noted as such in their <code>Note</code> (e.g. <i>Christmas with the Kranks</i>, <i>Jingle All the Way</i>, <i>Last Holiday</i>); <i>Sleepless in Seattle</i> is the lone <code>Rom-com-adjacent</code> pick. Clearly non-holiday or non-romantic Christmas titles were left out.</p>
   <p>The CSV includes the starter list and movies added to this browser. It does not pull records from Airtable.</p>
@@ -180,7 +197,7 @@ function render(){
   const out = collection.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
   if (showWatched) out.sort((a,b) => (tracking.get(b.key)?.rating || 0) - (tracking.get(a.key)?.rating || 0));
   visibleMovies = out;
-  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
+  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${movieTitle(d)}</td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
   countEl.textContent = out.length + ' of ' + collection.length + (showWatched ? ' watched' : ' to watch');
   document.querySelector('.tablewrap').hidden = !out.length;
   document.getElementById('empty').hidden = Boolean(out.length);
@@ -212,7 +229,7 @@ document.querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('clic
 
 # Include readable starter rows even when scripts are blocked or unavailable.
 starter_rows = "".join(
-    f'<tr><td class="t">{html.escape(d["t"])}</td><td class="y">{d["y"]}</td>'
+    f'<tr><td class="t">{title_cell(d)}</td><td class="y">{d["y"]}</td>'
     f'<td></td><td></td><td class="category">{html.escape(d["k"])}</td>'
     f'<td class="n">{html.escape(d["n"])}</td><td></td></tr>'
     for d in data

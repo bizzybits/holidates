@@ -20,6 +20,8 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch()
     for url in ("", valid, "https://airtable.com.example.org/appX/pagY/form"):
         page = browser.new_page()
+        # The list and tracking must work even when the remote host is offline.
+        page.route("https://images.metahub.space/**", lambda route: route.abort())
         if url:
             page.route("**/config.js", lambda route: route.fulfill(
                 content_type="application/javascript",
@@ -32,6 +34,9 @@ with sync_playwright() as pw:
         assert page.is_visible("#add") == (url == valid)
         if url == valid:
             assert page.get_attribute("#add", "href") == valid
+        assert page.locator("#rows .poster").count() == len(records)
+        page.locator("#rows .poster").first.scroll_into_view_if_needed()
+        page.wait_for_function("!document.querySelector('#rows .poster').querySelector('img')")
         if not url:
             page.fill("#q", "Christmas in Connecticut")
             rows = page.locator("#rows tr")
@@ -44,6 +49,7 @@ with sync_playwright() as pw:
             assert movie.locator(".filled").count() == 0
             page.click("#watchedTab")
             assert rows.count() == 1 and movie.locator(".y").inner_text() == year
+            assert movie.locator(".poster").is_visible()
             assert page.inner_text("#watchedCount") == "1"
             for score in range(1, 6):
                 movie.locator(f"[data-rating='{score}']").click()
@@ -109,8 +115,11 @@ with sync_playwright() as pw:
             assert page.locator("#rows tr").first.locator(".filled").count() == 3
         page.close()
     fallback = browser.new_page(java_script_enabled=False)
+    fallback.route("https://images.metahub.space/**", lambda route: route.abort())
     fallback.goto((site / "index.html").resolve().as_uri())
     assert fallback.locator("#rows tr").count() == len(records)
     assert fallback.locator("#rows tr").first.is_visible()
+    posters = fallback.locator("#rows .poster img[loading=lazy][referrerpolicy=no-referrer]")
+    assert len(set(posters.evaluate_all("imgs => imgs.map(img => img.src)"))) == len(records)
     browser.close()
 print("Starter data and Airtable configuration checks passed")

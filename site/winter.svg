@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260">
+ <defs>
+  <g id="pine">
+   <path fill="#103c46" d="M0 0 -19 42 -11 39 -29 72 -18 68 -38 103 0 97 38 103 18 68 29 72 11 39 19 42Z"/>
+   <path fill="#d5eef8" d="M0 0 -19 42 -6 34 0 37 7 30 19 42ZM-11 39 -29 72 -13 63 -3 66 13 55 29 72 12 45 5 52 -8 54ZM-18 68 -38 103 -19 91 -4 93 12 82 38 103 18 68 13 76 0 79 -14 83Z"/>
+  </g>
+  <g id="window" fill="#ffcf78" stroke="#66302b" stroke-width="3">
+   <rect width="27" height="29"/><path d="M13 0V29M0 14H27"/>
+  </g>
+ </defs>
+ <circle cx="257" cy="56" r="53" fill="#ffeab2" opacity=".08"/>
+ <circle cx="257" cy="56" r="40" fill="#ffeab2" opacity=".12"/>
+ <circle cx="257" cy="56" r="30" fill="#fff2c9"/>
+ <path fill="#86b2cb" d="M0 232 123 130 159 152 225 98 280 144 372 65 440 115V260H0"/>
+ <path fill="#e5f5fc" d="M76 169 123 130 159 152 122 143 110 154 108 148ZM180 135 225 98 280 144 226 116 214 126 212 118ZM290 135 372 65 440 115 371 88 352 105 349 96Z"/>
+ <use href="#pine" transform="translate(135 91) scale(1.16)"/>
+ <use href="#pine" transform="translate(355 98) scale(1.12)"/>
+ <use href="#pine" transform="translate(403 41) scale(1.68)"/>
+ <path fill="#cee8f6" d="M0 260Q145 143 440 197V260"/>
+ <path fill="none" stroke="#e6f7ff" stroke-linecap="round" stroke-width="9" opacity=".45" d="M306 118C275 93 345 84 291 62"/>
+ <path fill="#803c30" d="M296 108h20v49h-20z"/>
+ <path fill="#fff" d="M292 104h28v9h-28z"/>
+ <path fill="#ad4136" d="M167 160 222 112 279 160V214H167Z"/>
+ <path fill="#78312b" d="M277 159H346V214H277Z"/>
+ <path fill="#285267" d="M222 113H303L358 165H278Z"/>
+ <path fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M157 163 222 110 281 163H356L304 110H222"/>
+ <use href="#window" x="178" y="169"/><use href="#window" x="295" y="171"/>
+ <path fill="#43242a" d="M221 165h32v48h-32z"/><circle fill="#ffe397" cx="245" cy="191" r="3"/>
+ <circle cx="237" cy="178" r="8" fill="none" stroke="#318068" stroke-width="5"/>
+ <circle cx="222" cy="142" r="10" fill="#ffda7a"/>
+ <path fill="#fff" d="M0 260Q114 184 231 211T440 185V260Z"/>
+ <path fill="#b8dbe8" d="M227 211Q309 229 166 260H247Q330 223 242 211"/>
+ <use href="#pine" transform="translate(85 104) scale(1.36)"/>
+ <use href="#pine" transform="translate(141 159) scale(.84)"/>
+ <use href="#pine" transform="translate(371 134) scale(1.09)"/>
+ <path fill="#ecf8ff" d="M0 260Q68 209 180 260M250 260Q362 216 440 238V260"/>
+</svg>

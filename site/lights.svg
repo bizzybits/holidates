@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="82">
+ <defs>
+  <g id="bulb">
+   <circle cy="13" r="15" fill="currentColor" opacity=".16"/>
+   <path d="M-5 4Q-11 21 0 25Q11 21 5 4Z" fill="currentColor"/>
+   <path d="M-3 10v6" stroke="#fff" stroke-linecap="round" stroke-width="2"/>
+   <rect x="-5" y="-2" width="10" height="9" rx="2" fill="#092338"/>
+  </g>
+ </defs>
+ <path d="M0 0Q170 89 340 0" fill="none" stroke="#081f32" stroke-width="3"/>
+ <use href="#bulb" color="#ff7676" transform="translate(21 10) rotate(21)"/>
+ <use href="#bulb" color="#ffdb74" transform="translate(64 27) rotate(15)"/>
+ <use href="#bulb" color="#61e4be" transform="translate(106 38) rotate(9)"/>
+ <use href="#bulb" color="#91cbff" transform="translate(149 44)"/>
+ <use href="#bulb" color="#ff7676" transform="translate(191 44)"/>
+ <use href="#bulb" color="#ffdb74" transform="translate(234 38) rotate(-9)"/>
+ <use href="#bulb" color="#61e4be" transform="translate(276 27) rotate(-15)"/>
+ <use href="#bulb" color="#91cbff" transform="translate(319 10) rotate(-21)"/>
+</svg>

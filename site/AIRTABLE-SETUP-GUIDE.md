@@ -82,12 +82,13 @@ Your first Grid view can be renamed **All Movies** (click the view tab's dropdow
 1. Duplicate the grid view (view tab dropdown → **Duplicate view**) and rename it `To Watch`.
 2. Click **Filter** (top of the view) → add a condition: **Where `Watched` is `unchecked`**.
 3. Click elsewhere to close the filter panel. Only unwatched movies remain.
+4. Choose **Sort → Year → 9 → 1** and enable **Automatically sort records** to keep newest releases first.
 
 ### (b) `Watched — Ranked` — watched movies, highest rating first
 
 1. Duplicate the `To Watch` view and rename it `Watched — Ranked`.
 2. Open **Filter** and change the condition to: **Where `Watched` is `checked`**.
-3. Click **Sort** → add a sort on **`Rating`** → choose the **descending** direction (shown as `9 → 1`, i.e. high to low).
+3. Click **Sort** → replace the inherited Year sort with **`Rating`** → choose the **descending** direction (shown as `9 → 1`, i.e. high to low).
 4. Optional: add a second sort on `Title` A → Z for ties.
 
 The ranking on this tab comes entirely from that sort: Airtable does not re-order rows by stars unless the view is sorted on `Rating` descending. Movies with no rating won't have a meaningful place, so rate them as you watch. If you want only rated movies shown, add a second filter condition **`Rating` is not empty** (filters combine with AND).

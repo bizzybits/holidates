@@ -83,18 +83,19 @@ dialog h2{margin:0}
 dialog label{display:block;margin:12px 0;font-weight:600}
 dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400;padding:8px;border:1px solid var(--line);border-radius:7px;color:inherit;background:var(--bg)}
 </style>
+<link rel="stylesheet" href="winter.css">
 </head>
 <body>
 <div class="wrap">
 <header>
   <div>
-    <div class="small" style="text-align:left;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--accent)">Family movie night · Airtable-ready</div>
+    <div class="eyebrow">❄ Family movie night</div>
     <h1>Holiday Rom-Com Watchlist</h1>
-    <p class="sub">__COUNT__ Christmas, holiday and New Year's romantic comedies — classics, modern theatre releases, streaming originals and TV movies — each with a one-line note and a direct IMDb link. Tracking columns are blank and ready for your family's Airtable base.</p>
+    <p class="sub">Pick from __COUNT__ holiday favorites, from classic romances to New Year’s comedies. Download the list to start tracking family movie nights in Airtable.</p>
   </div>
   <div class="cta">
     <a class="btn" id="csv" href="holiday-romcom-watchlist.csv" download>⬇ Download the CSV (__COUNT__ movies)</a>
-    <div class="small">No Airtable account needed to download</div>
+
   </div>
 </header>
 
@@ -142,7 +143,7 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
 </div>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Title</th><th>Year</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
+<thead><tr><th>Title</th><th aria-sort="descending">Year ↓</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
 <tbody id="rows"></tbody>
 </table>
 </div>

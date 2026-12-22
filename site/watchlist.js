@@ -34,6 +34,7 @@ document.getElementById('localAdd').onclick = () => {
 document.getElementById('cancel').onclick = () => modal.close();
 
 function updateDownload() {
+  DATA.sort((a, b) => Number(b.y) - Number(a.y));
   if (!additions.length) return;
   const header = 'Title,Year,Kind,Note,IMDb URL,Watched,Rating,Watched On,Rated By';
   function quote(value) {
@@ -75,6 +76,6 @@ form.onsubmit = event => {
   }
   modal.close();
   qEl.value = '';
-  document.querySelector('[data-k="all"]').click();
   updateDownload();
+  document.querySelector('[data-k="all"]').click();
 };

@@ -197,7 +197,7 @@ function render(){
   const out = collection.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
   if (showWatched) out.sort((a,b) => (tracking.get(b.key)?.rating || 0) - (tracking.get(a.key)?.rating || 0));
   visibleMovies = out;
-  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${movieTitle(d)}</td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
+  rowsEl.innerHTML = out.map((d, index) => `<tr><td class="t">${movieTitle(d, index)}</td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
   countEl.textContent = out.length + ' of ' + collection.length + (showWatched ? ' watched' : ' to watch');
   document.querySelector('.tablewrap').hidden = !out.length;
   document.getElementById('empty').hidden = Boolean(out.length);

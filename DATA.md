@@ -18,6 +18,6 @@ The MIT license covers the software. It excludes the CSV, editorial notes, movie
 
 ## Poster thumbnails
 
-The title and year pairs in `build/posters.json` map to poster identifiers matched through Stremio’s Cinemeta catalog. The hosted watchlist serves the starter thumbnails from the same site. The default source build requests them from `images.metahub.space` as rows approach the screen. For a local addition, supplying an IMDb link enables the same lookup using the title ID. When a browser requests a remote image, the provider receives the requested ID and normal network information such as your IP address. The request omits the page referrer, ratings and watch history.
+The title and year pairs in `build/posters.json` map to poster identifiers matched through Stremio’s Cinemeta catalog. The hosted watchlist requests thumbnails from `images.metahub.space`. It loads the first four immediately and the rest as rows approach the screen. For a local addition, supplying an IMDb link enables the same lookup using the title ID. When a browser requests a remote image, the provider receives the requested ID and normal network information such as your IP address. The request omits the page referrer, ratings and watch history.
 
 The starter CSV contains no poster images or identifiers. Artwork remains the property of its respective rights holders and is excluded from the MIT license. Availability may change. Confirm usage rights for your own deployment.

@@ -54,11 +54,11 @@ const additions = [];
 for (const kind of kinds) form.elements.kind.add(new Option(kind, kind));
 // Only request known poster IDs. Local titles are never sent to a search API.
 const localPosters = {};
-function movieTitle(movie) {
+function movieTitle(movie, index) {
   const id = movie.poster || /^https:\/\/(?:www\.)?imdb\.com\/title\/(tt\d+)\/?$/.exec(movie.u)?.[1];
   const src = localPosters[id] || `https://images.metahub.space/poster/small/${id}/img`;
   const image = /^tt\d+$/.test(id)
-    ? `<img src="${src}" alt="" width="48" height="72" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    ? `<img src="${src}" alt="" width="48" height="72" loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer">`
     : '';
   return `<div class="movieTitle"><span class="poster" aria-hidden="true">${image}</span><span>${esc(movie.t)}</span></div>`;
 }

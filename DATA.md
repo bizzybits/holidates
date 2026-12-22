@@ -1,11 +1,12 @@
 # Watchlist sources and reuse
 
-The CSV contains 198 curated selections. The project’s original draft predates the IMDb matching step used in earlier versions. This edition uses 194 title and year pairs from that draft. The draft is an editorial list, and those 194 pairs have not all been independently fact-checked. The descriptions are original editorial notes.
+The CSV contains 199 curated selections. The project’s original draft predates the IMDb matching step used in earlier versions. This edition uses 194 title and year pairs from that draft. The draft is an editorial list, and those 194 pairs have not all been independently fact-checked. The descriptions are original editorial notes.
 
-Four records use these references for the title and release year.
+Five records use these references for the title and release year.
 
 | Film | Year | Reference |
 | --- | --- | --- |
+| Operation Christmas Drop | 2020 | [Netflix](https://www.netflix.com/title/81026186) |
 | A Paris Christmas Waltz | 2023 | [Great American Family](https://www.greatamericanfamily.com/movie/a-paris-christmas-waltz/) |
 | The Nine Lives of Christmas | 2014 | [Hallmark+](https://www.hallmarkplus.com/details/VIDEO/item/MOVINA031774/the-nine-lives-of-christmas) |
 | Santa Baby 2: Christmas Maybe | 2009 | [Film reference](https://en.wikipedia.org/wiki/Santa_Baby_2%3A_Christmas_Maybe) |

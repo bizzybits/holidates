@@ -9,7 +9,8 @@ assert (site / csv_name).read_bytes() == Path(csv_name).read_bytes()
 assert (site / "AIRTABLE-SETUP-GUIDE.md").read_bytes() == Path("AIRTABLE-SETUP-GUIDE.md").read_bytes()
 with Path(csv_name).open(encoding="utf-8", newline="") as source:
     records = list(csv.DictReader(source))
-assert len(records) == len({(r["Title"], r["Year"]) for r in records}) == 198
+assert len(records) == len({(r["Title"], r["Year"]) for r in records}) == 199
+assert any(r["Title"] == "Operation Christmas Drop" and r["Year"] == "2020" for r in records)
 assert all(not any(list(r.values())[4:]) for r in records)
 assert "airtable.com/app" not in (site / "index.html").read_text()
 assert "window.HOLIDATES_FORM_URL = \"\";" in (site / "config.js").read_text()

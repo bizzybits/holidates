@@ -1,9 +1,9 @@
 # Family Movie Night — Airtable Setup Guide (Free Plan)
 
-**Files:** `holiday-romcom-watchlist.csv` (198 movies) and this guide.
+**Files:** `holiday-romcom-watchlist.csv` (199 movies) and this guide.
 **Time:** about 10 minutes, no paid plan needed.
 
-The CSV includes 198 curated movies. You can add your own IMDb links after import.
+The CSV includes 199 curated movies. You can add your own IMDb links after import.
 
 | Column | What it holds |
 | --- | --- |
@@ -135,7 +135,7 @@ Read-only viewers cannot change anything. To let someone tick `Watched` or add a
    - Up to **5 collaborators with Creator or Editor** permissions per workspace. The workspace owner is a Creator, so budget about **four invited family editors alongside you**. (Airtable counts "collaborators" in this limit; I'm reading that as the owner being one of the five — if you only need one or two editors you won't come close either way.)
    - Up to **50 Commenter** collaborators (they can comment, not edit cells).
    - Unlimited **Read-only** collaborators.
-   - Bases can hold **1,000 records** on Free — this list is 198, so plenty of room.
+   - Bases can hold **1,000 records** on Free — this list is 199, so plenty of room.
 3. If you need more than ~4 editors, options are: one shared family login on a shared device (Airtable's terms assume individual accounts, so this is a practical workaround, not a supported feature), have family text their picks to you, or upgrade a workspace to Team for more seats. None of that is needed for the simple workflow below.
 
 ### C. The simplest workflow for your ask
@@ -153,12 +153,12 @@ Read-only viewers cannot change anything. To let someone tick `Watched` or add a
 - **`IMDb URL` isn't clickable:** change the field type to URL.
 - **`Rating` shows more than 5 stars:** Edit field → set Maximum rating to 5.
 - **`Kind` values didn't become options:** set the field to Single select and add the four options; existing values match automatically (or re-import with auto-select types on).
-- **A view looks empty:** check the filter — `To Watch` needs `Watched is unchecked`; everything imports unchecked, so it should show all 198 to start.
-- **"You've hit the record limit":** not possible here (198 of 1,000), but check you didn't import the CSV multiple times.
+- **A view looks empty:** check the filter — `To Watch` needs `Watched is unchecked`; everything imports unchecked, so it should show all 199 to start.
+- **"You've hit the record limit":** not possible here (199 of 1,000), but check you didn't import the CSV multiple times.
 
 ## 6. What is verified vs. not
 
-- **Watchlist:** The starter CSV has 198 distinct title and year pairs. The IMDb URL and four tracking fields start empty. The website builds IMDb search links from movie titles.
+- **Watchlist:** The starter CSV has 199 distinct title and year pairs. The IMDb URL and four tracking fields start empty. The website builds IMDb search links from movie titles.
 - **Verified from Airtable's Help Center (Dec 2026):** Free-plan limits (1,000 records/base, 5 Creator/Editor collaborators, 50 Commenters, unlimited read-only), view share links being read-only for non-account viewers, "Anyone with the link" default access, paid-only password/domain restrictions on links, the primary-field change flow, Rating field maximum range 1–10 (we use 5), and the CSV import screen labels.
 - **Not verified live:** I could not sign in to Airtable, so menu labels may shift slightly and the exact count of "5 editors" including the owner is my reading of the help text. If a label differs, look for the same idea (e.g., "Share" instead of "Share and sync").
-- **Curated judgment calls:** the list is intentionally imperfect-honest. Entries that are holiday comedies leaning light on romance (e.g. *Christmas with the Kranks*, *Jingle All the Way*, *Last Holiday*, *Office Christmas Party*) are flagged by their `Note`; *Sleepless in Seattle* is the one `Rom-com-adjacent` entry. Clearly non-holiday or non-romantic Christmas titles were left out, and the list was trimmed to 198 notable picks rather than every Hallmark-style title ever made.
+- **Curated judgment calls:** the list is intentionally imperfect-honest. Entries that are holiday comedies leaning light on romance (e.g. *Christmas with the Kranks*, *Jingle All the Way*, *Last Holiday*, *Office Christmas Party*) are flagged by their `Note`; *Sleepless in Seattle* is the one `Rom-com-adjacent` entry. Clearly non-holiday or non-romantic Christmas titles were left out, and the list was trimmed to 199 notable picks rather than every Hallmark-style title ever made.

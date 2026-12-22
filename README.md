@@ -1,6 +1,6 @@
 # Holidates
 
-Find a holiday movie for family night. Browse 198 picks from 1939 to 2023, search by title or year, and filter by holiday. The newest releases appear first.
+Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, search by title or year, and filter by holiday. The newest releases appear first.
 
 **Live watchlist** · <https://holiday-romcom-watchlist.hivecodes.app/>
 

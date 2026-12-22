@@ -17,4 +17,4 @@ cp holiday-romcom-watchlist.csv AIRTABLE-SETUP-GUIDE.md site/
 
 Open `site/index.html` to preview the watchlist.
 
-The Airtable Setup tab displays the Markdown guide. **+ Add movie** saves rows in the current browser only. Download the CSV to export the full list, including your additions. Clearing site data removes locally saved rows.
+The Airtable Setup tab displays the Markdown guide. **+ Add movie** opens the Airtable form in a new tab. Submissions go to Airtable and do not sync back to the static list or CSV. **Add to this browser only** saves rows in the current browser only. Download the CSV to export the full list, including your additions. Clearing site data removes locally saved rows.

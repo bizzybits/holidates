@@ -117,12 +117,13 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
 </section>
 <section id="list" role="tabpanel" aria-labelledby="listTab">
 <div class="controls">
-  <button class="btn" id="add">+ Add movie</button>
-  <span class="count" id="status" role="status">Added movies stay in this browser and are included in your CSV.</span>
+  <a class="btn" id="add" href="https://airtable.com/app69fXJG6Xm2E7I5/pagUbXSmsEZ4meq44/form" target="_blank" rel="noopener noreferrer">+ Add movie</a>
+  <button class="btn ghost" id="localAdd">Add to this browser only</button>
+  <span class="count" id="status" role="status">Add movie opens Airtable in a new tab. You may need to sign in. Submissions appear in Airtable only.</span>
 </div>
 <dialog class="card" aria-labelledby="newTitle">
   <form id="movie">
-    <h2 id="newTitle">Add a movie</h2>
+    <h2 id="newTitle">Add to this browser only</h2>
     <p>Only the title is required. This saves to your browser and doesn’t sync to Airtable.</p>
     <label>Title<input name="title" required pattern=".*\S.*" autofocus maxlength="250"></label>
     <label>Year<input type="number" name="year" min="1888" max="9999"></label>
@@ -150,7 +151,7 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
   <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. The last four columns are intentionally empty — nothing is pre-watched or pre-rated.</p>
   <p><b>Verified:</b> every title, year and IMDb ID was matched against IMDb's public title dataset (title.basics.tsv.gz, snapshot 21 Dec 2026); all rows are feature films or TV movies, no IMDb ID repeats. <i>Remember the Night</i> is listed as 1940 (common release year; IMDb says 1939).</p>
   <p><b>Honest curation:</b> holiday comedies that lean light on romance are noted as such in their <code>Note</code> (e.g. <i>Christmas with the Kranks</i>, <i>Jingle All the Way</i>, <i>Last Holiday</i>); <i>Sleepless in Seattle</i> is the lone <code>Rom-com-adjacent</code> pick. Clearly non-holiday or non-romantic Christmas titles were left out.</p>
-  <p>New movies are saved in this browser. Download the CSV to keep a copy or import them into Airtable.</p>
+  <p>The CSV includes the starter list and movies added to this browser. It does not pull records from Airtable.</p>
 </footer>
 </section>
 </div>

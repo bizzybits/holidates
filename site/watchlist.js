@@ -26,7 +26,7 @@ const modal = form.closest('dialog');
 const download = document.getElementById('csv');
 const additions = [];
 for (const kind of kinds) form.elements.kind.add(new Option(kind, kind));
-document.getElementById('add').onclick = () => {
+document.getElementById('localAdd').onclick = () => {
   form.reset();
   if (active !== 'all') form.elements.kind.value = active;
   modal.showModal();

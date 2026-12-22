@@ -6,7 +6,10 @@ guide = MarkdownIt("commonmark", {"html": False}).enable("table").render(
     Path("AIRTABLE-SETUP-GUIDE.md").read_text(encoding="utf-8")
 )
 
-rows = list(csv.DictReader(open("holiday-romcom-watchlist.csv", newline="", encoding="utf-8")))
+with open("holiday-romcom-watchlist.csv", newline="", encoding="utf-8") as source:
+    rows = list(csv.DictReader(source))
+if any(r[field] for r in rows for field in ("IMDb URL", "Watched", "Rating", "Watched On", "Rated By")):
+    raise ValueError("Keep links and family tracking data out of the public starter CSV.")
 data = [{"t": r["Title"], "y": int(r["Year"]), "k": r["Kind"], "n": r["Note"], "u": r["IMDb URL"]} for r in rows]
 kinds = ["Christmas", "Holiday", "New Year's", "Rom-com-adjacent"]
 counts = {k: sum(1 for d in data if d["k"] == k) for k in kinds}
@@ -63,6 +66,7 @@ table{border-collapse:collapse;width:100%;font-size:14.5px}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 th{position:sticky;top:0;background:var(--card);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 tr:last-child td{border-bottom:none}
+td:last-child a,th[aria-sort]{white-space:nowrap}
 td.y{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
 td.t{font-weight:650}
 td.n{color:var(--muted);min-width:280px}
@@ -117,9 +121,8 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
 </section>
 <section id="list" role="tabpanel" aria-labelledby="listTab">
 <div class="controls">
-  <a class="btn" id="add" href="https://airtable.com/app69fXJG6Xm2E7I5/pagUbXSmsEZ4meq44/form" target="_blank" rel="noopener noreferrer">+ Add movie</a>
-  <button class="btn ghost" id="localAdd">Add to this browser only</button>
-  <span class="count" id="status" role="status">Add movie opens Airtable in a new tab. You may need to sign in. Submissions appear in Airtable only.</span>
+  <button class="btn" id="localAdd">+ Add movie</button>
+  <span class="count" id="status" role="status">Movies you add stay in this browser and appear in your CSV download.</span>
 </div>
 <dialog class="card" aria-labelledby="newTitle">
   <form id="movie">
@@ -149,7 +152,7 @@ dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400
 
 <footer>
   <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. The last four columns are intentionally empty — nothing is pre-watched or pre-rated.</p>
-  <p><b>Verified:</b> every title, year and IMDb ID was matched against IMDb's public title dataset (title.basics.tsv.gz, snapshot 21 Dec 2026); all rows are feature films or TV movies, no IMDb ID repeats. <i>Remember the Night</i> is listed as 1940 (common release year; IMDb says 1939).</p>
+  <p>IMDb search links use the movie title. The starter CSV leaves IMDb URLs blank so you can add your own links.</p>
   <p><b>Honest curation:</b> holiday comedies that lean light on romance are noted as such in their <code>Note</code> (e.g. <i>Christmas with the Kranks</i>, <i>Jingle All the Way</i>, <i>Last Holiday</i>); <i>Sleepless in Seattle</i> is the lone <code>Rom-com-adjacent</code> pick. Clearly non-holiday or non-romantic Christmas titles were left out.</p>
   <p>The CSV includes the starter list and movies added to this browser. It does not pull records from Airtable.</p>
 </footer>
@@ -165,7 +168,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function render(){
   const q = qEl.value.trim().toLowerCase();
   const out = DATA.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
-  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${d.y}</td><td><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${d.u ? `<a href="${esc(d.u)}"  target="_blank" rel="noopener">IMDb ↗</a>` : '—'}</td></tr>`).join('');
+  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${d.y}</td><td><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
   countEl.textContent = out.length + ' of ' + DATA.length + ' movies';
 }
 qEl.addEventListener('input', render);
@@ -174,6 +177,7 @@ document.querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('clic
   b.classList.add('on'); active = b.dataset.k; render();
 }));
 </script>
+<script src="config.js"></script>
 <script src="watchlist.js"></script>
 </body>
 </html>
@@ -186,6 +190,8 @@ body = (page.replace("__GUIDE__", guide).replace("__COUNT__", str(len(data)))
             .replace("__ADJ__", str(counts["Rom-com-adjacent"]))
             .replace("__FILTER_BUTTONS__", "\n  ".join(
                 f'<button class="chip" data-k="{html.escape(k, quote=True)}">{html.escape(k)} ({counts[k]})</button>' for k in kinds))
-            .replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
+            .replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")))
+for filename in ("holiday-romcom-watchlist.csv", "AIRTABLE-SETUP-GUIDE.md"):
+    Path("site", filename).write_bytes(Path(filename).read_bytes())
 open("site/index.html", "w", encoding="utf-8").write(body)
 print("wrote site/index.html", len(body), "bytes")

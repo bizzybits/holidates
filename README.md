@@ -8,17 +8,15 @@ Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, searc
 
 ## How to use Holidates
 
-1. Open the [live watchlist](https://holiday-romcom-watchlist.hivecodes.app/). **Watched** opens first and shows the highest saved scores first. On a new browser it starts empty. Choose **Open Watchlist** to find your first movie.
-2. In **Watchlist**, search by title, year, or a word from the notes. Use the holiday filters to narrow the list. If two movies share a title, check the year.
-3. Select **Move to Watched** below a title. It moves to **Watched** immediately. To undo this, open **Watched** and select **Move to Watchlist**. Its saved score stays hidden until you mark it watched again.
-4. To add a missing movie, select **+ Add movie** on **Watchlist**. If this opens Airtable, use **Add to this browser only** for a personal entry.
-5. To back up your list, open **Airtable Setup** and choose **Download the CSV**. The file includes local additions and watched status. Only watched movies export scores. Download it before clearing browser data.
+1. Open [Holidates](https://holiday-romcom-watchlist.hivecodes.app/). **Watched** lists the highest ratings first. A dash means the movie has no score.
+2. Choose **Watchlist** to browse the remaining movies. Search by title, year, or a word in the notes. Use the holiday filters to narrow the list.
+3. Choose **Airtable Setup → Download the CSV** to save the full list. Only watched movies export scores.
 
-### Submitting a rating
+### Updating the list
 
-If a form is configured, open **Watched** and select **Rate in Airtable**. Check the prefilled **Title** and **Year**, choose a score from 1 to 5, and submit. A restricted form may ask you to sign in.
+When configured, **Open Airtable form** opens a separate tab. Enter the title and release year exactly as listed. For a new movie, leave **Watched** unchecked to add it to the watchlist. To mark a film watched, check **Watched** and optionally choose a rating. **Rate in Airtable** on a watched movie fills in the title and year for you. Submit the form to save. Opening it or closing it without submitting leaves the list unchanged.
 
-**Where does my rating go?** The form creates a record in Airtable. The website keeps watched status and previously saved ratings in this browser. New Airtable ratings do not automatically appear on the site or in its CSV. Before submitting a second rating, check whether the base has an active automation to match submissions by title and year.
+The website has no local editing controls. The live feed reads the shared Airtable table, so changes made directly by base editors also appear. Previously saved browser history remains in browser storage and is not uploaded or used to override the shared list.
 
 ## Start a family watchlist
 
@@ -26,7 +24,7 @@ If a form is configured, open **Watched** and select **Rate in Airtable**. Check
 2. Import the CSV into a new Airtable table using the first row as headers. If you already track movies, compare the new table with your existing one before combining them. Match on both title and year because some films share a title.
 3. Follow the [setup guide](AIRTABLE-SETUP-GUIDE.md) to create **To Watch** and **Watched — Ranked** views.
 
-Each row includes the title, year, category and a short note. The IMDb URL and four tracking fields start blank. The website offers IMDb searches and lets you export movies added in your browser. The starter file does not include changes made in Airtable.
+Each row includes the title, year, category and a short note. The IMDb URL and four tracking fields start blank. The website offers IMDb searches and exports the displayed catalog. The starter file does not include changes made in Airtable.
 
 ## Screenshots
 
@@ -51,26 +49,28 @@ python3 build/make_site.py
 
 Open `site/index.html` to preview the watchlist.
 
-## Optional Airtable form
+## Airtable setup for the website
 
-By default, **+ Add movie** saves to the current browser. Use **Airtable Setup** to export the CSV before clearing site data.
-
-To accept submissions in your own base, publish an Airtable form for your watchlist table. Choose who may submit in Airtable. Copy the site into a fresh deployment directory after building.
+Keep deployment configuration outside Git. For a static preview, the repository includes only the starter catalog. For a server deployment with Node.js 22, prepare a clean directory.
 
 ```sh
-mkdir -p deploy
-cp -R site/. deploy/
+mkdir -p deploy/app
+cp -R site deploy/app/
+cp server.mjs deploy/app/
 ```
 
-Edit `deploy/config.js` and replace the empty string with the form’s share link, for example
+In the deployment copy of `site/config.js`, configure the public form link and enable the same-origin feed.
 
 ```js
 window.HOLIDATES_FORM_URL = "https://airtable.com/appEXAMPLE/pagEXAMPLE/form";
+window.HOLIDATES_LIVE = true;
 ```
 
-Publish the contents of `deploy/`. Reapply your configuration after copying a new build. The deployment directory is ignored by Git, but every visitor can see the deployed form URL. Keep API tokens out of this file. Use a direct Airtable form link without query parameters.
+Set `AIRTABLE_BASE` and `AIRTABLE_TABLE` to the corresponding IDs and supply `AIRTABLE_TOKEN` through the server's secret store. Use a personal access token with only `data.records:read` for this base. Never put it in a browser file. Run `node server.mjs` inside the deployment directory. The server listens on `PORT` (default 8080).
 
-With a valid URL, **+ Add movie** opens the form and **Add to this browser only** keeps the local option. Airtable submissions do not sync back to this static site or its CSV.
+The feed reads **Title**, **Year**, **Kind**, **Watched ✓** (checkbox), **Rating ★** (five stars) and **Matched movie ID**. Keep the form automation enabled to apply submissions to the unique original movie by title and year. The feed skips submissions marked with a matched ID. Only title, year, kind, watched status and watched scores are public. Restrict the form audience in Airtable before sharing the site.
+
+The page checks for updates on load, when you return to the tab, and every minute while visible. The server caches reads for one minute. Airtable automation delays and API limits can affect refresh time. For a fallback, set `window.HOLIDATES_MOVIES` in the deployment config to a public array of objects with `t` (title), `y` (year), `k` (kind), `watched` and `rating`. A failed refresh retains the last loaded list.
 
 ## License and data
 
@@ -84,6 +84,7 @@ After rebuilding, run the browser checks from the repository root.
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/check_site.py
+node --test tests/server.test.mjs
 ```
 
 These checks use a sample form URL and do not submit any records.

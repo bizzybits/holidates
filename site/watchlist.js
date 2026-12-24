@@ -19,12 +19,13 @@ function selectTab(tab) {
     const nextWatched = tab.id === 'watchedTab';
     if (showWatched !== nextWatched) clearFilters();
     showWatched = nextWatched;
+    document.getElementById('ratingHeading').hidden = !showWatched;
     panel.setAttribute('aria-labelledby', tab.id);
     moveStatus.textContent = '';
     document.getElementById('localAdd').closest('.controls').hidden = showWatched;
     document.getElementById('tracking').textContent = showWatched
       ? 'Highest ratings first. Uncheck Watched to return a movie to your Watchlist and keep its rating.'
-      : 'Check Watched to move a movie to the Watched tab. Select a star to rate it, or select the same star to clear it. Changes stay in this browser and export with your CSV.';
+      : 'Check Watched to move a movie to the Watched tab. Submit ratings from the Watched tab. Changes stay in this browser and export with your CSV.';
     for (const [name, sorted] of [['year', !showWatched], ['rating', showWatched]]) {
       const heading = document.getElementById(name + 'Heading');
       heading.textContent = (name === 'year' ? 'Year' : 'Rating') + (sorted ? ' ↓' : '');
@@ -95,31 +96,14 @@ try {
 function trackingCells(movie) {
   const state = tracking.get(movie.key);
   const name = esc(movie.t + ' ' + movie.y);
-  const stars = [1,2,3,4,5].map(n =>
-    `<button type="button" data-rating="${n}" aria-label="Rate ${name} ${n} out of 5"
-      aria-pressed="${state?.rating === n}" class="${n <= state?.rating ? 'filled' : ''}">${n <= state?.rating ? '★' : '☆'}</button>`
-  ).join('');
-  return `<td class="watched"><label><input type="checkbox" aria-label="Watched ${name}" ${state?.watched ? 'checked' : ''}><span>Watched</span></label></td>
-    <td class="rating"><div role="group" aria-label="Rating for ${name}">${stars}</div></td>`;
+  const checkbox = `<td class="watched"><label><input type="checkbox" aria-label="Watched ${name}" ${state?.watched ? 'checked' : ''}><span>Watched</span></label></td>`;
+  if (!showWatched) return checkbox;
+  const stars = [1,2,3,4,5].map(n => n <= state.rating ? '<span class="filled">★</span>' : '☆').join('');
+  return checkbox + `<td class="rating"><div aria-hidden="true">${stars}</div>
+    <button type="button" data-rate aria-label="${state.rating ? state.rating + ' out of 5. Edit rating for' : 'Rate'} ${name}">${state.rating ? 'Edit rating' : 'Rate movie'}</button></td>`;
 }
 
-rowsEl.addEventListener('click', event => {
-  const control = event.target.closest('input[type=checkbox],button[data-rating]');
-  if (!control) return;
-  const row = control.closest('tr');
-  const movie = visibleMovies[row.sectionRowIndex];
-  const state = tracking.get(movie.key) || {};
-  if (control.type === 'checkbox') {
-    state.watched = control.checked;
-  } else {
-    const score = Number(control.dataset.rating);
-    state.rating = score === state.rating ? 0 : score;
-    row.querySelectorAll('[data-rating]').forEach((button, index) => {
-      button.setAttribute('aria-pressed', state.rating === index + 1);
-      button.classList.toggle('filled', index < state.rating);
-      button.textContent = index < state.rating ? '★' : '☆';
-    });
-  }
+function saveTracking(movie, state) {
   if (state.watched || state.rating) tracking.set(movie.key, state);
   else tracking.delete(movie.key);
   try {
@@ -128,15 +112,41 @@ rowsEl.addEventListener('click', event => {
     message.textContent = 'Could not save in this browser. Download your CSV before leaving.';
   }
   updateDownload();
+  render();
+}
+
+const ratingForm = document.getElementById('ratingForm');
+const ratingDialog = ratingForm.closest('dialog');
+let ratingMovie;
+rowsEl.addEventListener('click', event => {
+  const control = event.target.closest('input[type=checkbox],button[data-rate]');
+  if (!control) return;
+  const movie = visibleMovies[control.closest('tr').sectionRowIndex];
+  const state = tracking.get(movie.key) || {};
   if (control.type === 'checkbox') {
+    state.watched = control.checked;
     moveStatus.textContent = movie.t + ' moved to ' + (state.watched ? 'Watched' : 'Watchlist') + '.';
-    render();
-  } else if (showWatched) {
-    render();
-    const index = visibleMovies.indexOf(movie);
-    rowsEl.rows[index].querySelector('[data-rating="' + control.dataset.rating + '"]').focus({preventScroll:true});
+    saveTracking(movie, state);
+  } else if (state.watched) {
+    ratingMovie = movie;
+    document.getElementById('ratingTitle').textContent = [movie.t, movie.y].filter(Boolean).join(' · ');
+    ratingForm.elements.score.value = state.rating || '';
+    ratingDialog.showModal();
   }
 });
+
+ratingForm.elements.dismiss.onclick = () => ratingDialog.close();
+ratingForm.onsubmit = event => {
+  event.preventDefault();
+  const state = tracking.get(ratingMovie.key);
+  ratingDialog.close();
+  if (!state?.watched) return;
+  state.rating = Number(ratingForm.elements.score.value);
+  saveTracking(ratingMovie, state);
+  moveStatus.textContent = ratingMovie.t + (state.rating ? ' rated ' + state.rating + ' out of 5.' : ' rating cleared.');
+  const index = visibleMovies.indexOf(ratingMovie);
+  rowsEl.rows[index]?.querySelector('[data-rate]')?.focus();
+};
 
 function refreshList() {
   DATA.sort((a, b) => Number(b.y) - Number(a.y));
@@ -167,7 +177,7 @@ function updateDownload() {
   }
   const lines = DATA.map(d => {
     const state = tracking.get(d.key);
-    return [d.t,d.y,d.k,d.n,d.u,state?.watched ? '1' : '',state?.rating || '','',''].map(quote).join(',');
+    return [d.t,d.y,d.k,d.n,d.u,state?.watched ? '1' : '',state?.watched && state.rating || '','',''].map(quote).join(',');
   });
   const csv = [header,...lines,''].join('\r\n');
   if (download.protocol === 'blob:') URL.revokeObjectURL(download.href);

@@ -49,14 +49,16 @@ header .sub{color:#deeffa;max-width:53%}
 #rows .tag{white-space:nowrap}
 @media(min-width:961px){#rows td, .tablewrap th{padding:9px 7px}#rows .t{min-width:125px}}
 #rows .n{min-width:180px}
-.watched label,.rating div{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.watched label{display:flex;align-items:center;justify-content:center;cursor:pointer}
 .watched label{min-height:36px;gap:6px}
 .watched input{width:20px;height:20px;margin:0;accent-color:#13775e;cursor:pointer}
 .watched span{display:none}
-.rating button{padding:0;border:0;border-radius:5px;background:transparent;color:var(--muted);font:24px/36px system-ui;width:27px}
-.rating button.filled{color:#ab5a00}
+.rating{text-align:center;white-space:nowrap}
+.rating div{font:20px/1.2 system-ui;color:var(--muted)}
+.rating button{padding:6px;border:0;border-radius:5px;background:transparent;color:var(--accent);font:600 14px system-ui;cursor:pointer}
+.rating .filled{color:#ab5a00}
 .rating button:hover,.rating button:focus-visible{background:var(--chip)}
-@media(prefers-color-scheme:dark){.rating button.filled{color:#ffda75}}
+@media(prefers-color-scheme:dark){.rating .filled{color:#ffda75}}
 @media(max-width:960px){
  .tablewrap table,#rows{display:block}
  .tablewrap thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -70,7 +72,7 @@ header .sub{color:#deeffa;max-width:53%}
  #rows .watched{grid-area:4/1;justify-self:start}
  #rows .rating{grid-area:4/2}
  .watched span{display:inline;font-size:13px}
- .rating button{width:clamp(28px,8vw,40px);line-height:44px}
+ .rating button{min-height:44px}
 }
 .controls[hidden]{display:none}
 #moveStatus{font-weight:600;color:var(--accent)}

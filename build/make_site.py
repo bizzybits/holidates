@@ -138,13 +138,31 @@ __WINTER_CSS__
     <button type="button" class="btn ghost" id="cancel">Cancel</button></div>
   </form>
 </dialog>
+<dialog class="card" aria-labelledby="ratingTitle">
+  <form id="ratingForm">
+    <h2 id="ratingTitle"></h2>
+    <label>Your rating
+      <select name="score" autofocus>
+        <option value="">No rating</option>
+        <option value="1">★ 1 star</option>
+        <option value="2">★★ 2 stars</option>
+        <option value="3">★★★ 3 stars</option>
+        <option value="4">★★★★ 4 stars</option>
+        <option value="5">★★★★★ 5 stars</option>
+      </select>
+    </label>
+    <p>Saved in this browser only.</p>
+    <div class="controls"><button class="btn">Submit rating</button>
+    <button type="button" name="dismiss" class="btn ghost">Cancel</button></div>
+  </form>
+</dialog>
 <div class="controls">
   <input id="q" type="search" placeholder="Search title, year, or note…" aria-label="Search movies">
   <button class="chip on" data-k="all">All</button>
   __FILTER_BUTTONS__
   <span class="count" id="count"></span>
 </div>
-<p class="count" id="tracking">Check Watched to move a movie to the Watched tab. Select a star to rate it, or select the same star to clear it. Changes stay in this browser and export with your CSV.</p>
+<p class="count" id="tracking">Check Watched to move a movie to the Watched tab. Submit ratings from the Watched tab. Changes stay in this browser and export with your CSV.</p>
 <p id="moveStatus" role="status"></p>
 <div id="empty" class="card" hidden>
   <p id="emptyText"></p>
@@ -152,7 +170,7 @@ __WINTER_CSS__
 </div>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Title</th><th id="yearHeading" aria-sort="descending">Year ↓</th><th>Watched</th><th id="ratingHeading">Rating</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
+<thead><tr><th>Title</th><th id="yearHeading" aria-sort="descending">Year ↓</th><th>Watched</th><th id="ratingHeading" hidden>Rating</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
 <tbody id="rows">__STARTER_ROWS__</tbody>
 </table>
 </div>
@@ -213,7 +231,7 @@ document.querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('clic
 # Include readable starter rows even when scripts are blocked or unavailable.
 starter_rows = "".join(
     f'<tr><td class="t">{html.escape(d["t"])}</td><td class="y">{d["y"]}</td>'
-    f'<td></td><td></td><td class="category">{html.escape(d["k"])}</td>'
+    f'<td></td><td class="category">{html.escape(d["k"])}</td>'
     f'<td class="n">{html.escape(d["n"])}</td><td></td></tr>'
     for d in data
 )

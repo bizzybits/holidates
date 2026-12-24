@@ -149,7 +149,7 @@ __WINTER_CSS__
 const DATA = __DATA__;
 const kinds = ["Christmas","Holiday","New Year's","Rom-com-adjacent"];
 const cls = {"Christmas":"Christmas","Holiday":"Holiday","New Year's":"NewYears","Rom-com-adjacent":"Romcom"};
-const rowsEl = document.getElementById('rows'), qEl = document.getElementById('q'), countEl = document.getElementById('count');
+const rowsEl = document.getElementById('rows'), qEl = document.getElementById('q');
 let active = 'all';
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(){
@@ -157,10 +157,10 @@ function render(){
   const watchedCount = DATA.filter(d => tracking.get(d.key)?.watched).length;
   document.getElementById('watchedCount').textContent = watchedCount;
   const collection = DATA.filter(d => Boolean(tracking.get(d.key)?.watched) === showWatched);
+  document.getElementById("count").textContent = collection.length + " total";
   const out = collection.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
   if (showWatched) out.sort((a,b) => (tracking.get(b.key)?.rating || 0) - (tracking.get(a.key)?.rating || 0));
   rowsEl.innerHTML = out.map(d => `<tr><td class="t"><span>${esc(d.t)}</span></td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k] || ''}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
-  countEl.textContent = out.length + ' of ' + collection.length + (showWatched ? ' watched' : ' to watch');
   document.querySelector('.tablewrap').hidden = !out.length;
   document.getElementById('empty').hidden = Boolean(out.length);
   if (!out.length) {

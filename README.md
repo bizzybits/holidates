@@ -9,8 +9,8 @@ Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, searc
 ## How to use Holidates
 
 1. Open [Holidates](https://holiday-romcom-watchlist.hivecodes.app/). **Watched** lists the highest ratings first. A dash means the movie has no score.
-2. Choose **Watchlist** to browse the remaining movies. Search by title, year, or a word in the notes. Use the holiday filters to narrow the list.
-3. Choose **Airtable Setup → Download the CSV** to save the full list. Only watched movies export scores.
+2. Choose **Watchlist** to browse the remaining movies. Search by title, year, or a word in the notes. Use the holiday filters to narrow the list. The total beside the filters counts every movie in the current tab, even while you search or filter.
+3. Choose **Airtable Setup → Download the CSV** to save the full list. Only watched movies export scores. The note beside the download explains which details you can add to your copy.
 
 ### Updating the list
 
@@ -32,7 +32,7 @@ Each row includes the title, year, category and a short note. The IMDb URL and f
 
 | Mobile watchlist in dark mode | Airtable Setup on mobile |
 | --- | --- |
-| ![Mobile watchlist with search, category filters and movie count](docs/screenshots/mobile.png) | ![Airtable Setup tab with CSV download and field descriptions](docs/screenshots/setup.png) |
+| ![Mobile watchlist with search, category filters and tab total](docs/screenshots/mobile.png) | ![Airtable Setup tab with CSV download and field descriptions](docs/screenshots/setup.png) |
 
 ## Run locally
 

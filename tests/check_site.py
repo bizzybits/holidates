@@ -34,6 +34,7 @@ with sync_playwright() as pw:
         page.goto((site / "index.html").resolve().as_uri())
         assert page.get_attribute("#watchedTab", "aria-selected") == "true"
         assert page.is_visible("#empty")
+        assert page.inner_text("#count") == "0 total"
         assert page.locator('[role=tab]').evaluate_all("tabs => tabs.map(t => t.id)") == ["watchedTab", "listTab", "setupTab"]
         page.press("#watchedTab", "ArrowRight")
         assert page.get_attribute("#listTab", "aria-selected") == "true"
@@ -41,6 +42,7 @@ with sync_playwright() as pw:
         assert page.get_attribute("#watchedTab", "aria-selected") == "true"
         page.click("#listTab")
         page.wait_for_selector("#rows tr")
+        assert page.inner_text("#count") == f"{len(records)} total"
         assert not page.locator('#rows input[type=checkbox], #rows .watched').count()
         assert "Watched" not in page.locator("thead th").all_text_contents()
         assert page.locator("#rows tr").count() == len(records)
@@ -82,6 +84,7 @@ with sync_playwright() as pw:
             page.fill("#q", "Christmas in Connecticut")
             rows = page.locator("#rows tr")
             assert rows.count() == 2
+            assert page.inner_text("#count") == f"{len(records)} total"
             movie = rows.first
             year = movie.locator(".y").inner_text()
             load_records([example(year)])

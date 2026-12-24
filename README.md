@@ -1,14 +1,24 @@
 # Holidates
 
-Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, search by title or year, and filter by holiday. The newest releases appear first.
+Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, search by title or year, and filter by holiday. The Watchlist shows the newest releases first.
 
 **Live watchlist** · <https://holiday-romcom-watchlist.hivecodes.app/>
 
 **[Download the Airtable CSV](https://raw.githubusercontent.com/bizzybits/holidates/main/holiday-romcom-watchlist.csv)** · [Setup guide](AIRTABLE-SETUP-GUIDE.md) · [Movie sources and reuse](DATA.md)
 
-## Track movie nights
+## How to use Holidates
 
-Holidates opens on **Watched**. Select **Watchlist** to browse movies. Check **Watched** to move a movie from **Watchlist** to **Watched**, where the highest ratings appear first. Uncheck it to move it back without losing its rating. With an Airtable form configured, **Rate in Airtable** opens that form with Title and Year prefill parameters. Include those fields and Rating on the form. Submitting creates a new Airtable record. The site only shows and exports previously saved browser scores for watched movies. Airtable responses do not sync back.
+1. Open the [live watchlist](https://holiday-romcom-watchlist.hivecodes.app/). **Watched** opens first and shows the highest saved scores first. On a new browser it starts empty. Choose **Open Watchlist** to find your first movie.
+2. In **Watchlist**, search by title, year, or a word from the notes. Use the holiday filters to narrow the list. If two movies share a title, check the year.
+3. Check **Watched** beside a movie. It moves to **Watched** immediately. To undo this, open **Watched** and uncheck the movie. Its saved score stays hidden until you mark it watched again.
+4. To add a missing movie, select **+ Add movie** on **Watchlist**. If this opens Airtable, use **Add to this browser only** for a personal entry.
+5. To back up your list, open **Airtable Setup** and choose **Download the CSV**. The file includes local additions and checkmarks. Only watched movies export scores. Download it before clearing browser data.
+
+### Submitting a rating
+
+If a form is configured, open **Watched** and select **Rate in Airtable**. Check the prefilled **Title** and **Year**, choose a score from 1 to 5, and submit. A restricted form may ask you to sign in.
+
+**Where does my rating go?** The form creates a record in Airtable. The website keeps checkmarks and previously saved ratings in this browser. New Airtable ratings do not automatically appear on the site or in its CSV. Before submitting a second rating, check whether the base has an active automation to match submissions by title and year.
 
 ## Start a family watchlist
 

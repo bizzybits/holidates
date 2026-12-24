@@ -1,3 +1,4 @@
+from urllib.parse import parse_qs, urlsplit
 """Run from the project root with Playwright and Chromium installed."""
 import csv
 from pathlib import Path
@@ -27,6 +28,9 @@ with sync_playwright() as pw:
                 content_type="application/javascript",
                 body=f'window.HOLIDATES_FORM_URL = "{url}";'))
         page.goto((site / "index.html").resolve().as_uri())
+        assert page.get_attribute("#watchedTab", "aria-selected") == "true"
+        assert page.is_visible("#empty")
+        page.click("#listTab")
         page.wait_for_selector("#rows tr")
         assert page.locator("#rows tr").count() == len(records)
         assert page.locator("#rows a[href^='https://www.imdb.com/find/']").count() == len(records)
@@ -35,6 +39,21 @@ with sync_playwright() as pw:
         assert page.is_visible("#add") == (url == valid)
         if url == valid:
             assert page.get_attribute("#add", "href") == valid
+        assert not page.locator("[data-rate], #ratingForm").count()
+        if url:
+            page.fill("#q", "Christmas in Connecticut")
+            row = page.locator("#rows tr").first
+            year = row.locator(".y").inner_text()
+            row.locator("input").click()
+            page.click("#watchedTab")
+            link = row.locator("[data-rate]")
+            assert link.count() == int(url == valid)
+            if url == valid:
+                target = urlsplit(link.get_attribute("href"))
+                assert target._replace(query="").geturl() == valid
+                assert parse_qs(target.query) == {"prefill_Title": ["Christmas in Connecticut"], "prefill_Year": [year]}
+                assert link.get_attribute("target") == "_blank"
+                assert not row.locator(".filled").count()
         if not url:
             page.fill("#q", "Christmas in Connecticut")
             rows = page.locator("#rows tr")
@@ -49,8 +68,17 @@ with sync_playwright() as pw:
             assert rows.count() == 1 and movie.locator(".y").inner_text() == year
             assert movie.locator("img, .poster").count() == 0
             assert page.inner_text("#watchedCount") == "1"
+            # Simulate scores saved by the previous browser-only version.
+            def rate(row, score):
+                row.evaluate("""(row, score) => {
+                    const movie = visibleMovies[row.sectionRowIndex];
+                    saveTracking(movie, {watched: true, rating: Number(score)});
+                }""", score)
+
+            assert not movie.locator("[data-rate]").count()
+            assert movie.locator(".filled").count() == 0
             for score in range(1, 6):
-                movie.locator(f"[data-rating='{score}']").click()
+                rate(movie, score)
                 assert movie.locator(".filled").count() == score
             page.click("#listTab")
             page.fill("#q", "Christmas in Connecticut")
@@ -58,6 +86,9 @@ with sync_playwright() as pw:
             assert not rows.last.locator("input").is_checked()
             assert rows.last.locator(".filled").count() == 0
             page.reload()
+            assert page.get_attribute("#watchedTab", "aria-selected") == "true"
+            assert movie.locator(".filled").count() == 5
+            page.click("#listTab")
             assert rows.count() == len(records) - 1
             page.click("#watchedTab")
             page.set_viewport_size({"width": 375, "height": 812})
@@ -74,7 +105,7 @@ with sync_playwright() as pw:
             assert (tracked[0]["Title"], tracked[0]["Year"]) == ("Christmas in Connecticut", year)
             assert (tracked[0]["Watched"], tracked[0]["Rating"]) == ("1", "5")
             page.click("#watchedTab")
-            movie.locator("[data-rating='5']").click()
+            rate(movie, "")
             assert movie.locator(".filled").count() == 0
             assert movie.locator("input").is_checked()
             movie.locator("input").click()
@@ -85,30 +116,51 @@ with sync_playwright() as pw:
             assert page.is_visible("#empty")
             page.click("#resetView")
             assert rows.count() == len(records)
-            movie.locator("[data-rating='2']").click()
+            first_title = movie.locator(".t").inner_text()
             movie.locator("input").click()
-            movie.locator("[data-rating='4']").click()
             movie.locator("input").click()
             page.click("#watchedTab")
             assert rows.count() == 2
+            rate(movie, 2)
+            rate(rows.last, 4)
             assert movie.locator(".filled").count() == 4
             assert rows.last.locator(".filled").count() == 2
+            assert rows.last.locator(".t").inner_text() == first_title
             movie.locator("input").click()
             movie.locator("input").click()
             page.click("#listTab")
-            assert movie.locator(".filled").count() == 2
-            movie.locator("[data-rating='2']").click()
-            rows.nth(1).locator("[data-rating='4']").click()
+            assert not page.is_visible("#ratingHeading")
+            assert not rows.locator(".rating, [data-rate]").count()
+            page.click("#setupTab")
+            with page.expect_download() as download:
+                page.click("#csv")
+            with download.value.path().open(encoding="utf-8", newline="") as f:
+                assert all(not r["Rating"] for r in csv.DictReader(f))
+            page.click("#listTab")
+            movie.locator("input").click()
+            rows.first.locator("input").click()
+            page.click("#watchedTab")
+            assert movie.locator(".filled").count() == 4
+            assert rows.last.locator(".filled").count() == 2
+            rate(movie, "")
+            rate(movie, "")
+            assert not rows.locator(".filled").count()
+            movie.locator("input").click()
+            movie.locator("input").click()
             page.reload()
             assert not page.locator("#rows :checked, #rows .filled").count()
+            page.click("#listTab")
             page.click("#localAdd")
             page.fill("[name=title]", "A new movie")
             page.fill("[name=year]", "2027")
             page.click("#movie button.btn:not(.ghost)")
             assert page.inner_text("#movieTotal") == str(len(records) + 1)
             assert page.locator(".stat b").last.inner_text().endswith("2027")
-            page.locator("#rows tr").first.locator("[data-rating='3']").click()
+            movie.locator("input").click()
+            page.click("#watchedTab")
+            rate(movie, 3)
             page.reload()
+            page.click("#watchedTab")
             assert page.locator(".stat b").first.inner_text() == str(len(records) + 1)
             assert page.locator("#rows tr").first.locator(".filled").count() == 3
         assert not any("metahub.space" in url for url in requests)

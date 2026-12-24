@@ -7,7 +7,7 @@ function clearFilters() {
   qEl.value = '';
   document.querySelectorAll('.chip[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === active));
 }
-function selectTab(tab) {
+function selectTab(tab, focus = true) {
   for (const item of tabs) {
     const selected = item === tab;
     item.setAttribute('aria-selected', selected);
@@ -19,12 +19,13 @@ function selectTab(tab) {
     const nextWatched = tab.id === 'watchedTab';
     if (showWatched !== nextWatched) clearFilters();
     showWatched = nextWatched;
+    document.getElementById('ratingHeading').hidden = !showWatched;
     panel.setAttribute('aria-labelledby', tab.id);
     moveStatus.textContent = '';
     document.getElementById('localAdd').closest('.controls').hidden = showWatched;
     document.getElementById('tracking').textContent = showWatched
-      ? 'Highest ratings first. Uncheck Watched to return a movie to your Watchlist and keep its rating.'
-      : 'Check Watched to move a movie to the Watched tab. Select a star to rate it, or select the same star to clear it. Changes stay in this browser and export with your CSV.';
+      ? 'Uncheck Watched to return a movie to your Watchlist.' + (hasForm ? ' Ratings submitted in Airtable stay there. Stars here show previously saved scores.' : '')
+      : 'Check Watched to move a movie to the Watched tab. Checkmarks stay in this browser.';
     for (const [name, sorted] of [['year', !showWatched], ['rating', showWatched]]) {
       const heading = document.getElementById(name + 'Heading');
       heading.textContent = (name === 'year' ? 'Year' : 'Rating') + (sorted ? ' ↓' : '');
@@ -32,7 +33,7 @@ function selectTab(tab) {
     }
     render();
   }
-  tab.focus();
+  if (focus) tab.focus();
 }
 tabs.forEach((tab, index) => {
   tab.onclick = () => selectTab(tab);
@@ -60,7 +61,8 @@ function movieLink(movie) {
 
 const localAdd = document.getElementById('localAdd');
 const formUrl = window.HOLIDATES_FORM_URL || '';
-if (/^https:\/\/airtable\.com\/(?:app\w+\/pag\w+\/form|shr\w+)\/?$/.test(formUrl)) {
+const hasForm = /^https:\/\/airtable\.com\/(?:app\w+\/pag\w+\/form|shr\w+)\/?$/.test(formUrl);
+if (hasForm) {
   const add = document.createElement('a');
   add.id = 'add';
   add.className = 'btn';
@@ -95,31 +97,21 @@ try {
 function trackingCells(movie) {
   const state = tracking.get(movie.key);
   const name = esc(movie.t + ' ' + movie.y);
-  const stars = [1,2,3,4,5].map(n =>
-    `<button type="button" data-rating="${n}" aria-label="Rate ${name} ${n} out of 5"
-      aria-pressed="${state?.rating === n}" class="${n <= state?.rating ? 'filled' : ''}">${n <= state?.rating ? '★' : '☆'}</button>`
-  ).join('');
-  return `<td class="watched"><label><input type="checkbox" aria-label="Watched ${name}" ${state?.watched ? 'checked' : ''}><span>Watched</span></label></td>
-    <td class="rating"><div role="group" aria-label="Rating for ${name}">${stars}</div></td>`;
+  const checkbox = `<td class="watched"><label><input type="checkbox" aria-label="Watched ${name}" ${state?.watched ? 'checked' : ''}><span>Watched</span></label></td>`;
+  if (!showWatched) return checkbox;
+  const stars = [1,2,3,4,5].map(n => n <= state.rating ? '<span class="filled">★</span>' : '☆').join('');
+  let link = '';
+  if (hasForm) {
+    const url = new URL(formUrl);
+    url.searchParams.set('prefill_Title', movie.t);
+    if (movie.y) url.searchParams.set('prefill_Year', movie.y);
+    link = `<a data-rate href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Rate ${name} in Airtable">Rate in Airtable</a>`;
+  }
+  const score = state.rating ? `<div role="img" aria-label="${state.rating} out of 5">${stars}</div>` : '';
+  return checkbox + `<td class="rating">${score}${link || (score ? '' : '—')}</td>`;
 }
 
-rowsEl.addEventListener('click', event => {
-  const control = event.target.closest('input[type=checkbox],button[data-rating]');
-  if (!control) return;
-  const row = control.closest('tr');
-  const movie = visibleMovies[row.sectionRowIndex];
-  const state = tracking.get(movie.key) || {};
-  if (control.type === 'checkbox') {
-    state.watched = control.checked;
-  } else {
-    const score = Number(control.dataset.rating);
-    state.rating = score === state.rating ? 0 : score;
-    row.querySelectorAll('[data-rating]').forEach((button, index) => {
-      button.setAttribute('aria-pressed', state.rating === index + 1);
-      button.classList.toggle('filled', index < state.rating);
-      button.textContent = index < state.rating ? '★' : '☆';
-    });
-  }
+function saveTracking(movie, state) {
   if (state.watched || state.rating) tracking.set(movie.key, state);
   else tracking.delete(movie.key);
   try {
@@ -128,14 +120,17 @@ rowsEl.addEventListener('click', event => {
     message.textContent = 'Could not save in this browser. Download your CSV before leaving.';
   }
   updateDownload();
-  if (control.type === 'checkbox') {
-    moveStatus.textContent = movie.t + ' moved to ' + (state.watched ? 'Watched' : 'Watchlist') + '.';
-    render();
-  } else if (showWatched) {
-    render();
-    const index = visibleMovies.indexOf(movie);
-    rowsEl.rows[index].querySelector('[data-rating="' + control.dataset.rating + '"]').focus({preventScroll:true});
-  }
+  render();
+}
+
+rowsEl.addEventListener('change', event => {
+  const control = event.target.closest('input[type=checkbox]');
+  if (!control) return;
+  const movie = visibleMovies[control.closest('tr').sectionRowIndex];
+  const state = tracking.get(movie.key) || {};
+  state.watched = control.checked;
+  moveStatus.textContent = movie.t + ' moved to ' + (state.watched ? 'Watched' : 'Watchlist') + '.';
+  saveTracking(movie, state);
 });
 
 function refreshList() {
@@ -167,7 +162,7 @@ function updateDownload() {
   }
   const lines = DATA.map(d => {
     const state = tracking.get(d.key);
-    return [d.t,d.y,d.k,d.n,d.u,state?.watched ? '1' : '',state?.rating || '','',''].map(quote).join(',');
+    return [d.t,d.y,d.k,d.n,d.u,state?.watched ? '1' : '',state?.watched && state.rating || '','',''].map(quote).join(',');
   });
   const csv = [header,...lines,''].join('\r\n');
   if (download.protocol === 'blob:') URL.revokeObjectURL(download.href);
@@ -185,7 +180,7 @@ try {
 } catch {
   message.textContent = 'Could not load saved movies. Download your CSV before leaving.';
 }
-render();
+selectTab(document.getElementById('watchedTab'), false);
 
 form.onsubmit = event => {
   event.preventDefault();

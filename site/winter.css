@@ -55,9 +55,9 @@ header .sub{color:#deeffa;max-width:53%}
 .watched span{display:none}
 .rating{text-align:center;white-space:nowrap}
 .rating div{font:20px/1.2 system-ui;color:var(--muted)}
-.rating button{padding:6px;border:0;border-radius:5px;background:transparent;color:var(--accent);font:600 14px system-ui;cursor:pointer}
+.rating a{display:inline-flex;align-items:center;padding:6px;border:0;border-radius:5px;background:transparent;color:var(--accent);font:600 14px system-ui;cursor:pointer}
 .rating .filled{color:#ab5a00}
-.rating button:hover,.rating button:focus-visible{background:var(--chip)}
+.rating a:hover,.rating a:focus-visible{background:var(--chip)}
 @media(prefers-color-scheme:dark){.rating .filled{color:#ffda75}}
 @media(max-width:960px){
  .tablewrap table,#rows{display:block}
@@ -72,7 +72,7 @@ header .sub{color:#deeffa;max-width:53%}
  #rows .watched{grid-area:4/1;justify-self:start}
  #rows .rating{grid-area:4/2}
  .watched span{display:inline;font-size:13px}
- .rating button{min-height:44px}
+ .rating a{min-height:44px}
 }
 .controls[hidden]{display:none}
 #moveStatus{font-weight:600;color:var(--accent)}

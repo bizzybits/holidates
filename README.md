@@ -8,7 +8,7 @@ Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, searc
 
 ## Track movie nights
 
-Check **Watched** to move a movie from **Watchlist** to **Watched**, where the highest ratings appear first. Uncheck it to move it back without losing its rating. On **Watched**, select **Rate movie** or **Edit rating**, choose one to five stars or **No rating**, then select **Submit rating**. Only watched movies show ratings or export scores to CSV. Each browser keeps its own ratings and checkmarks. Download the CSV in **Airtable Setup** to back them up before clearing site data. Changes do not sync to Airtable automatically.
+Check **Watched** to move a movie from **Watchlist** to **Watched**, where the highest ratings appear first. Uncheck it to move it back without losing its rating. With an Airtable form configured, **Rate in Airtable** opens that form with Title and Year prefill parameters. Include those fields and Rating on the form. Submitting creates a new Airtable record. The site only shows and exports previously saved browser scores for watched movies. Airtable responses do not sync back.
 
 ## Start a family watchlist
 

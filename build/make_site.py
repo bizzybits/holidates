@@ -138,31 +138,13 @@ __WINTER_CSS__
     <button type="button" class="btn ghost" id="cancel">Cancel</button></div>
   </form>
 </dialog>
-<dialog class="card" aria-labelledby="ratingTitle">
-  <form id="ratingForm">
-    <h2 id="ratingTitle"></h2>
-    <label>Your rating
-      <select name="score" autofocus>
-        <option value="">No rating</option>
-        <option value="1">★ 1 star</option>
-        <option value="2">★★ 2 stars</option>
-        <option value="3">★★★ 3 stars</option>
-        <option value="4">★★★★ 4 stars</option>
-        <option value="5">★★★★★ 5 stars</option>
-      </select>
-    </label>
-    <p>Saved in this browser only.</p>
-    <div class="controls"><button class="btn">Submit rating</button>
-    <button type="button" name="dismiss" class="btn ghost">Cancel</button></div>
-  </form>
-</dialog>
 <div class="controls">
   <input id="q" type="search" placeholder="Search title, year, or note…" aria-label="Search movies">
   <button class="chip on" data-k="all">All</button>
   __FILTER_BUTTONS__
   <span class="count" id="count"></span>
 </div>
-<p class="count" id="tracking">Check Watched to move a movie to the Watched tab. Submit ratings from the Watched tab. Changes stay in this browser and export with your CSV.</p>
+<p class="count" id="tracking">Check Watched to move a movie to the Watched tab. Checkmarks stay in this browser.</p>
 <p id="moveStatus" role="status"></p>
 <div id="empty" class="card" hidden>
   <p id="emptyText"></p>

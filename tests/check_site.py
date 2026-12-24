@@ -1,3 +1,4 @@
+from urllib.parse import parse_qs, urlsplit
 """Run from the project root with Playwright and Chromium installed."""
 import csv
 from pathlib import Path
@@ -35,6 +36,21 @@ with sync_playwright() as pw:
         assert page.is_visible("#add") == (url == valid)
         if url == valid:
             assert page.get_attribute("#add", "href") == valid
+        assert not page.locator("[data-rate], #ratingForm").count()
+        if url:
+            page.fill("#q", "Christmas in Connecticut")
+            row = page.locator("#rows tr").first
+            year = row.locator(".y").inner_text()
+            row.locator("input").click()
+            page.click("#watchedTab")
+            link = row.locator("[data-rate]")
+            assert link.count() == int(url == valid)
+            if url == valid:
+                target = urlsplit(link.get_attribute("href"))
+                assert target._replace(query="").geturl() == valid
+                assert parse_qs(target.query) == {"prefill_Title": ["Christmas in Connecticut"], "prefill_Year": [year]}
+                assert link.get_attribute("target") == "_blank"
+                assert not row.locator(".filled").count()
         if not url:
             page.fill("#q", "Christmas in Connecticut")
             rows = page.locator("#rows tr")
@@ -49,14 +65,14 @@ with sync_playwright() as pw:
             assert rows.count() == 1 and movie.locator(".y").inner_text() == year
             assert movie.locator("img, .poster").count() == 0
             assert page.inner_text("#watchedCount") == "1"
+            # Simulate scores saved by the previous browser-only version.
             def rate(row, score):
-                row.locator("[data-rate]").click()
-                page.select_option("#ratingForm select", str(score))
-                page.click("#ratingForm button.btn:not(.ghost)")
+                row.evaluate("""(row, score) => {
+                    const movie = visibleMovies[row.sectionRowIndex];
+                    saveTracking(movie, {watched: true, rating: Number(score)});
+                }""", score)
 
-            movie.locator("[data-rate]").click()
-            page.select_option("#ratingForm select", "4")
-            page.click("#ratingForm .ghost")
+            assert not movie.locator("[data-rate]").count()
             assert movie.locator(".filled").count() == 0
             for score in range(1, 6):
                 rate(movie, score)

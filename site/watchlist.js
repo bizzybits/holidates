@@ -24,8 +24,8 @@ function selectTab(tab) {
     moveStatus.textContent = '';
     document.getElementById('localAdd').closest('.controls').hidden = showWatched;
     document.getElementById('tracking').textContent = showWatched
-      ? 'Highest ratings first. Uncheck Watched to return a movie to your Watchlist and keep its rating.'
-      : 'Check Watched to move a movie to the Watched tab. Submit ratings from the Watched tab. Changes stay in this browser and export with your CSV.';
+      ? 'Uncheck Watched to return a movie to your Watchlist.' + (hasForm ? ' Ratings submitted in Airtable stay there. Stars here show previously saved scores.' : '')
+      : 'Check Watched to move a movie to the Watched tab. Checkmarks stay in this browser.';
     for (const [name, sorted] of [['year', !showWatched], ['rating', showWatched]]) {
       const heading = document.getElementById(name + 'Heading');
       heading.textContent = (name === 'year' ? 'Year' : 'Rating') + (sorted ? ' ↓' : '');
@@ -61,7 +61,8 @@ function movieLink(movie) {
 
 const localAdd = document.getElementById('localAdd');
 const formUrl = window.HOLIDATES_FORM_URL || '';
-if (/^https:\/\/airtable\.com\/(?:app\w+\/pag\w+\/form|shr\w+)\/?$/.test(formUrl)) {
+const hasForm = /^https:\/\/airtable\.com\/(?:app\w+\/pag\w+\/form|shr\w+)\/?$/.test(formUrl);
+if (hasForm) {
   const add = document.createElement('a');
   add.id = 'add';
   add.className = 'btn';
@@ -99,8 +100,15 @@ function trackingCells(movie) {
   const checkbox = `<td class="watched"><label><input type="checkbox" aria-label="Watched ${name}" ${state?.watched ? 'checked' : ''}><span>Watched</span></label></td>`;
   if (!showWatched) return checkbox;
   const stars = [1,2,3,4,5].map(n => n <= state.rating ? '<span class="filled">★</span>' : '☆').join('');
-  return checkbox + `<td class="rating"><div aria-hidden="true">${stars}</div>
-    <button type="button" data-rate aria-label="${state.rating ? state.rating + ' out of 5. Edit rating for' : 'Rate'} ${name}">${state.rating ? 'Edit rating' : 'Rate movie'}</button></td>`;
+  let link = '';
+  if (hasForm) {
+    const url = new URL(formUrl);
+    url.searchParams.set('prefill_Title', movie.t);
+    if (movie.y) url.searchParams.set('prefill_Year', movie.y);
+    link = `<a data-rate href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Rate ${name} in Airtable">Rate in Airtable</a>`;
+  }
+  const score = state.rating ? `<div role="img" aria-label="${state.rating} out of 5">${stars}</div>` : '';
+  return checkbox + `<td class="rating">${score}${link || (score ? '' : '—')}</td>`;
 }
 
 function saveTracking(movie, state) {
@@ -115,38 +123,15 @@ function saveTracking(movie, state) {
   render();
 }
 
-const ratingForm = document.getElementById('ratingForm');
-const ratingDialog = ratingForm.closest('dialog');
-let ratingMovie;
-rowsEl.addEventListener('click', event => {
-  const control = event.target.closest('input[type=checkbox],button[data-rate]');
+rowsEl.addEventListener('change', event => {
+  const control = event.target.closest('input[type=checkbox]');
   if (!control) return;
   const movie = visibleMovies[control.closest('tr').sectionRowIndex];
   const state = tracking.get(movie.key) || {};
-  if (control.type === 'checkbox') {
-    state.watched = control.checked;
-    moveStatus.textContent = movie.t + ' moved to ' + (state.watched ? 'Watched' : 'Watchlist') + '.';
-    saveTracking(movie, state);
-  } else if (state.watched) {
-    ratingMovie = movie;
-    document.getElementById('ratingTitle').textContent = [movie.t, movie.y].filter(Boolean).join(' · ');
-    ratingForm.elements.score.value = state.rating || '';
-    ratingDialog.showModal();
-  }
+  state.watched = control.checked;
+  moveStatus.textContent = movie.t + ' moved to ' + (state.watched ? 'Watched' : 'Watchlist') + '.';
+  saveTracking(movie, state);
 });
-
-ratingForm.elements.dismiss.onclick = () => ratingDialog.close();
-ratingForm.onsubmit = event => {
-  event.preventDefault();
-  const state = tracking.get(ratingMovie.key);
-  ratingDialog.close();
-  if (!state?.watched) return;
-  state.rating = Number(ratingForm.elements.score.value);
-  saveTracking(ratingMovie, state);
-  moveStatus.textContent = ratingMovie.t + (state.rating ? ' rated ' + state.rating + ' out of 5.' : ' rating cleared.');
-  const index = visibleMovies.indexOf(ratingMovie);
-  rowsEl.rows[index]?.querySelector('[data-rate]')?.focus();
-};
 
 function refreshList() {
   DATA.sort((a, b) => Number(b.y) - Number(a.y));

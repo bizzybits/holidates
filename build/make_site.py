@@ -112,6 +112,7 @@ __WINTER_CSS__
   <div class="cta">
     <a class="btn" id="csv" href="holiday-romcom-watchlist.csv" download>⬇ Download the CSV (__COUNT__ movies)</a>
   </div>
+  <p>The CSV includes the full list, watched status and ratings. You can add IMDb links, viewing dates and reviewer names to your copy.</p>
   <p><a href="AIRTABLE-SETUP-GUIDE.md" download>Download guide (Markdown)</a></p>
   __GUIDE__
 </section>
@@ -139,9 +140,8 @@ __WINTER_CSS__
 </div>
 
 <footer>
-  <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. Watched and Rating reflect the displayed list. Watched On and Rated By are blank for you to fill in.</p>
-  <p>IMDb search links use the movie title. The starter CSV leaves IMDb URLs blank so you can add your own links.</p>
-  <p><b>Honest curation:</b> holiday comedies that lean light on romance are noted as such in their <code>Note</code> (e.g. <i>Christmas with the Kranks</i>, <i>Jingle All the Way</i>, <i>Last Holiday</i>); <i>Sleepless in Seattle</i> is the lone <code>Rom-com-adjacent</code> pick. Clearly non-holiday or non-romantic Christmas titles were left out.</p>
+  <p>We’ve included a few holiday comedies that are light on romance. Look for them in the notes.</p>
+  <p>Choose <b>Search ↗</b> to find a movie on IMDb by title.</p>
 </footer>
 </section>
 </div>
@@ -149,7 +149,7 @@ __WINTER_CSS__
 const DATA = __DATA__;
 const kinds = ["Christmas","Holiday","New Year's","Rom-com-adjacent"];
 const cls = {"Christmas":"Christmas","Holiday":"Holiday","New Year's":"NewYears","Rom-com-adjacent":"Romcom"};
-const rowsEl = document.getElementById('rows'), qEl = document.getElementById('q'), countEl = document.getElementById('count');
+const rowsEl = document.getElementById('rows'), qEl = document.getElementById('q');
 let active = 'all';
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(){
@@ -157,10 +157,10 @@ function render(){
   const watchedCount = DATA.filter(d => tracking.get(d.key)?.watched).length;
   document.getElementById('watchedCount').textContent = watchedCount;
   const collection = DATA.filter(d => Boolean(tracking.get(d.key)?.watched) === showWatched);
+  document.getElementById("count").textContent = collection.length + " total";
   const out = collection.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
   if (showWatched) out.sort((a,b) => (tracking.get(b.key)?.rating || 0) - (tracking.get(a.key)?.rating || 0));
   rowsEl.innerHTML = out.map(d => `<tr><td class="t"><span>${esc(d.t)}</span></td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k] || ''}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
-  countEl.textContent = out.length + ' of ' + collection.length + (showWatched ? ' watched' : ' to watch');
   document.querySelector('.tablewrap').hidden = !out.length;
   document.getElementById('empty').hidden = Boolean(out.length);
   if (!out.length) {

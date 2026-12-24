@@ -9,12 +9,12 @@ Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, searc
 ## How to use Holidates
 
 1. Open [Holidates](https://holiday-romcom-watchlist.hivecodes.app/). **Watched** lists the highest ratings first. A dash means the movie has no score.
-2. Choose **Watchlist** to browse the remaining movies. Search by title, year, or a word in the notes. Use the holiday filters to narrow the list.
-3. Choose **Airtable Setup → Download the CSV** to save the full list. Only watched movies export scores.
+2. Choose **Watchlist** to browse the remaining movies. Search by title, year, or a word in the notes. Use the holiday filters to narrow the list. The total beside the filters counts every movie in the current tab, even while you search or filter.
+3. Choose **Airtable Setup → Download the CSV** to save the full list. Only watched movies export scores. The note beside the download explains which details you can add to your copy.
 
 ### Updating the list
 
-When configured, **Open Airtable form** opens a separate tab. Enter the title and release year exactly as listed. For a new movie, leave **Watched** unchecked to add it to the watchlist. To mark a film watched, check **Watched** and optionally choose a rating. **Rate in Airtable** on a watched movie fills in the title and year for you. Submit the form to save. Opening it or closing it without submitting leaves the list unchanged.
+When configured, **Open Airtable form** opens a separate tab. Enter the title and release year exactly as listed. For a new movie, leave **Watched** unchecked to add it to the watchlist. To mark a film watched, check **Watched** and optionally choose a rating. Submit the form to save. Opening it or closing it without submitting leaves the list unchanged.
 
 The website has no local editing controls. The live feed reads the shared Airtable table, so changes made directly by base editors also appear. Previously saved browser history remains in browser storage and is not uploaded or used to override the shared list.
 
@@ -32,7 +32,7 @@ Each row includes the title, year, category and a short note. The IMDb URL and f
 
 | Mobile watchlist in dark mode | Airtable Setup on mobile |
 | --- | --- |
-| ![Mobile watchlist with search, category filters and movie count](docs/screenshots/mobile.png) | ![Airtable Setup tab with CSV download and field descriptions](docs/screenshots/setup.png) |
+| ![Mobile watchlist with search, category filters and tab total](docs/screenshots/mobile.png) | ![Airtable Setup tab with CSV download and field descriptions](docs/screenshots/setup.png) |
 
 ## Run locally
 
@@ -71,6 +71,16 @@ Set `AIRTABLE_BASE` and `AIRTABLE_TABLE` to the corresponding IDs and supply `AI
 The feed reads **Title**, **Year**, **Kind**, **Watched ✓** (checkbox), **Rating ★** (five stars) and **Matched movie ID**. Keep the form automation enabled to apply submissions to the unique original movie by title and year. The feed skips submissions marked with a matched ID. Only title, year, kind, watched status and watched scores are public. Restrict the form audience in Airtable before sharing the site.
 
 The page checks for updates on load, when you return to the tab, and every minute while visible. The server caches reads for one minute. Airtable automation delays and API limits can affect refresh time. For a fallback, set `window.HOLIDATES_MOVIES` in the deployment config to a public array of objects with `t` (title), `y` (year), `k` (kind), `watched` and `rating`. A failed refresh retains the last loaded list.
+
+### Publishing a static snapshot
+
+For static hosting, copy `site/` into a clean deployment directory such as `deploy/app/site/`. Set the public form URL and `window.HOLIDATES_MOVIES` in that copy of `config.js`, leaving live polling off. Use only trusted public configuration. Escape `<` in JSON strings as `\u003c`.
+
+```sh
+python3 build/embed_config.py deploy/app/site
+```
+
+Run this after every build or snapshot update, then publish just the staged site directory. The generated page includes its own copy of the scores so an unavailable or stale config file cannot hide them. Keep the deployment copy out of Git.
 
 ## License and data
 

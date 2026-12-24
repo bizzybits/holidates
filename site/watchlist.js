@@ -67,18 +67,10 @@ function movieKey(movie) {
 
 function trackingCells(movie) {
   const state = tracking.get(movie.key);
-  const name = esc(movie.t + ' ' + movie.y);
   if (!showWatched) return '';
   const stars = [1,2,3,4,5].map(n => n <= state.rating ? '<span class="filled">★</span>' : '☆').join('');
-  let link = '';
-  if (hasForm) {
-    const url = new URL(formUrl);
-    url.searchParams.set('prefill_Title', movie.t);
-    if (movie.y) url.searchParams.set('prefill_Year', movie.y);
-    link = `<a data-rate href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Rate ${name} in Airtable">Rate in Airtable</a>`;
-  }
   const score = state.rating ? `<div role="img" aria-label="${state.rating} out of 5">${stars}</div>` : '';
-  return `<td class="rating">${score}${link || (score ? '' : '—')}</td>`;
+  return `<td class="rating">${score || '—'}</td>`;
 }
 
 function refreshList() {

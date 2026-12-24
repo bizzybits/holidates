@@ -1,6 +1,10 @@
-from urllib.parse import parse_qs, urlsplit
 """Run from the project root with Playwright and Chromium installed."""
 import csv
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -30,6 +34,7 @@ with sync_playwright() as pw:
         page.goto((site / "index.html").resolve().as_uri())
         assert page.get_attribute("#watchedTab", "aria-selected") == "true"
         assert page.is_visible("#empty")
+        assert page.inner_text("#count") == "0 total"
         assert page.locator('[role=tab]').evaluate_all("tabs => tabs.map(t => t.id)") == ["watchedTab", "listTab", "setupTab"]
         page.press("#watchedTab", "ArrowRight")
         assert page.get_attribute("#listTab", "aria-selected") == "true"
@@ -37,6 +42,7 @@ with sync_playwright() as pw:
         assert page.get_attribute("#watchedTab", "aria-selected") == "true"
         page.click("#listTab")
         page.wait_for_selector("#rows tr")
+        assert page.inner_text("#count") == f"{len(records)} total"
         assert not page.locator('#rows input[type=checkbox], #rows .watched').count()
         assert "Watched" not in page.locator("thead th").all_text_contents()
         assert page.locator("#rows tr").count() == len(records)
@@ -66,18 +72,19 @@ with sync_playwright() as pw:
             page.click("#watchedTab")
             assert not page.locator('#rows input[type=checkbox], #rows .watched').count()
             assert "Watched" not in page.locator("thead th").all_text_contents()
-            link = row.locator("[data-rate]")
-            assert link.count() == int(url == valid)
+            assert row.locator(".rating").inner_text() == "—"
+            assert not row.locator(".rating a, [data-rate], .filled").count()
+            load_records([example(year, 4)])
+            assert row.locator(".filled").count() == 4
+            assert not row.locator(".rating a, [data-rate]").count()
             if url == valid:
-                target = urlsplit(link.get_attribute("href"))
-                assert target._replace(query="").geturl() == valid
-                assert parse_qs(target.query) == {"prefill_Title": ["Christmas in Connecticut"], "prefill_Year": [year]}
-                assert link.get_attribute("target") == "_blank"
-                assert not row.locator(".filled").count()
+                assert page.get_attribute("#add", "href") == valid
+                assert page.get_attribute("#add", "target") == "_blank"
         if not url:
             page.fill("#q", "Christmas in Connecticut")
             rows = page.locator("#rows tr")
             assert rows.count() == 2
+            assert page.inner_text("#count") == f"{len(records)} total"
             movie = rows.first
             year = movie.locator(".y").inner_text()
             load_records([example(year)])
@@ -166,6 +173,25 @@ with sync_playwright() as pw:
     assert "unavailable" in page.inner_text("#status")
     assert page.locator("#rows tr").count() == 2
     page.close()
+    with TemporaryDirectory() as temp:
+        stage = Path(temp) / "site"
+        shutil.copytree(site, stage)
+        for score in (3, 5):
+            (stage / "config.js").write_text(
+                f'window.HOLIDATES_FORM_URL = "{valid}";\n'
+                'window.HOLIDATES_MOVIES = [{t:"Operation Christmas Drop",y:2020,'
+                f'watched:true,rating:{score}}}];'
+            )
+            subprocess.run([sys.executable, "build/embed_config.py", stage], check=True)
+            page = browser.new_page()
+            page.route("**/config.js", lambda route: route.abort())
+            page.goto((stage / "index.html").as_uri())
+            assert page.inner_text("#watchedCount") == "1"
+            assert page.locator("#rows .filled").count() == score
+            assert not page.locator("#rows .rating a").count()
+            assert page.get_attribute("#add", "href") == valid
+            page.close()
+        assert (stage / "index.html").read_text().count("window.HOLIDATES_MOVIES =") == 1
     fallback = browser.new_page(java_script_enabled=False)
     fallback.goto((site / "index.html").resolve().as_uri())
     assert fallback.locator("#rows tr").count() == len(records)

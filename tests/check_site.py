@@ -30,8 +30,15 @@ with sync_playwright() as pw:
         page.goto((site / "index.html").resolve().as_uri())
         assert page.get_attribute("#watchedTab", "aria-selected") == "true"
         assert page.is_visible("#empty")
+        assert page.locator('[role=tab]').evaluate_all("tabs => tabs.map(t => t.id)") == ["watchedTab", "listTab", "setupTab"]
+        page.press("#watchedTab", "ArrowRight")
+        assert page.get_attribute("#listTab", "aria-selected") == "true"
+        page.press("#listTab", "Home")
+        assert page.get_attribute("#watchedTab", "aria-selected") == "true"
         page.click("#listTab")
         page.wait_for_selector("#rows tr")
+        assert not page.locator('#rows input[type=checkbox], #rows .watched').count()
+        assert "Watched" not in page.locator("thead th").all_text_contents()
         assert page.locator("#rows tr").count() == len(records)
         assert page.locator("#rows a[href^='https://www.imdb.com/find/']").count() == len(records)
         assert page.locator("#rows img, #rows .poster").count() == 0
@@ -44,8 +51,10 @@ with sync_playwright() as pw:
             page.fill("#q", "Christmas in Connecticut")
             row = page.locator("#rows tr").first
             year = row.locator(".y").inner_text()
-            row.locator("input").click()
+            row.locator("[data-move]").click()
             page.click("#watchedTab")
+            assert not page.locator('#rows input[type=checkbox], #rows .watched').count()
+            assert "Watched" not in page.locator("thead th").all_text_contents()
             link = row.locator("[data-rate]")
             assert link.count() == int(url == valid)
             if url == valid:
@@ -60,9 +69,9 @@ with sync_playwright() as pw:
             assert rows.count() == 2
             movie = rows.first
             year = movie.locator(".y").inner_text()
-            movie.locator("input").click()
+            movie.locator("[data-move]").click()
             assert rows.count() == 1 and movie.locator(".y").inner_text() != year
-            assert not movie.locator("input").is_checked()
+            assert movie.locator("[data-move]").inner_text() == "Move to Watched"
             assert movie.locator(".filled").count() == 0
             page.click("#watchedTab")
             assert rows.count() == 1 and movie.locator(".y").inner_text() == year
@@ -83,7 +92,7 @@ with sync_playwright() as pw:
             page.click("#listTab")
             page.fill("#q", "Christmas in Connecticut")
             assert rows.count() == 1
-            assert not rows.last.locator("input").is_checked()
+            assert rows.last.locator("[data-move]").inner_text() == "Move to Watched"
             assert rows.last.locator(".filled").count() == 0
             page.reload()
             assert page.get_attribute("#watchedTab", "aria-selected") == "true"
@@ -93,7 +102,7 @@ with sync_playwright() as pw:
             page.click("#watchedTab")
             page.set_viewport_size({"width": 375, "height": 812})
             page.fill("#q", "Christmas in Connecticut")
-            assert movie.locator("input").is_checked()
+            assert movie.locator("[data-move]").inner_text() == "Move to Watchlist"
             assert movie.locator(".filled").count() == 5
             assert page.eval_on_selector(".tablewrap", "e => e.scrollWidth <= e.clientWidth")
             page.click("#setupTab")
@@ -107,8 +116,8 @@ with sync_playwright() as pw:
             page.click("#watchedTab")
             rate(movie, "")
             assert movie.locator(".filled").count() == 0
-            assert movie.locator("input").is_checked()
-            movie.locator("input").click()
+            assert movie.locator("[data-move]").inner_text() == "Move to Watchlist"
+            movie.locator("[data-move]").click()
             assert rows.count() == 0 and page.is_visible("#empty")
             page.click("#resetView")
             assert rows.count() == len(records)
@@ -116,18 +125,18 @@ with sync_playwright() as pw:
             assert page.is_visible("#empty")
             page.click("#resetView")
             assert rows.count() == len(records)
-            first_title = movie.locator(".t").inner_text()
-            movie.locator("input").click()
-            movie.locator("input").click()
+            first_title = movie.locator(".t span").inner_text()
+            movie.locator("[data-move]").click()
+            movie.locator("[data-move]").click()
             page.click("#watchedTab")
             assert rows.count() == 2
             rate(movie, 2)
             rate(rows.last, 4)
             assert movie.locator(".filled").count() == 4
             assert rows.last.locator(".filled").count() == 2
-            assert rows.last.locator(".t").inner_text() == first_title
-            movie.locator("input").click()
-            movie.locator("input").click()
+            assert rows.last.locator(".t span").inner_text() == first_title
+            movie.locator("[data-move]").click()
+            movie.locator("[data-move]").click()
             page.click("#listTab")
             assert not page.is_visible("#ratingHeading")
             assert not rows.locator(".rating, [data-rate]").count()
@@ -137,16 +146,16 @@ with sync_playwright() as pw:
             with download.value.path().open(encoding="utf-8", newline="") as f:
                 assert all(not r["Rating"] for r in csv.DictReader(f))
             page.click("#listTab")
-            movie.locator("input").click()
-            rows.first.locator("input").click()
+            movie.locator("[data-move]").click()
+            rows.first.locator("[data-move]").click()
             page.click("#watchedTab")
             assert movie.locator(".filled").count() == 4
             assert rows.last.locator(".filled").count() == 2
             rate(movie, "")
             rate(movie, "")
             assert not rows.locator(".filled").count()
-            movie.locator("input").click()
-            movie.locator("input").click()
+            movie.locator("[data-move]").click()
+            movie.locator("[data-move]").click()
             page.reload()
             assert not page.locator("#rows :checked, #rows .filled").count()
             page.click("#listTab")
@@ -156,7 +165,7 @@ with sync_playwright() as pw:
             page.click("#movie button.btn:not(.ghost)")
             assert page.inner_text("#movieTotal") == str(len(records) + 1)
             assert page.locator(".stat b").last.inner_text().endswith("2027")
-            movie.locator("input").click()
+            movie.locator("[data-move]").click()
             page.click("#watchedTab")
             rate(movie, 3)
             page.reload()

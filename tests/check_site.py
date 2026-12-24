@@ -28,6 +28,9 @@ with sync_playwright() as pw:
                 content_type="application/javascript",
                 body=f'window.HOLIDATES_FORM_URL = "{url}";'))
         page.goto((site / "index.html").resolve().as_uri())
+        assert page.get_attribute("#watchedTab", "aria-selected") == "true"
+        assert page.is_visible("#empty")
+        page.click("#listTab")
         page.wait_for_selector("#rows tr")
         assert page.locator("#rows tr").count() == len(records)
         assert page.locator("#rows a[href^='https://www.imdb.com/find/']").count() == len(records)
@@ -83,6 +86,9 @@ with sync_playwright() as pw:
             assert not rows.last.locator("input").is_checked()
             assert rows.last.locator(".filled").count() == 0
             page.reload()
+            assert page.get_attribute("#watchedTab", "aria-selected") == "true"
+            assert movie.locator(".filled").count() == 5
+            page.click("#listTab")
             assert rows.count() == len(records) - 1
             page.click("#watchedTab")
             page.set_viewport_size({"width": 375, "height": 812})
@@ -143,6 +149,7 @@ with sync_playwright() as pw:
             movie.locator("input").click()
             page.reload()
             assert not page.locator("#rows :checked, #rows .filled").count()
+            page.click("#listTab")
             page.click("#localAdd")
             page.fill("[name=title]", "A new movie")
             page.fill("[name=year]", "2027")

@@ -7,7 +7,7 @@ function clearFilters() {
   qEl.value = '';
   document.querySelectorAll('.chip[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === active));
 }
-function selectTab(tab) {
+function selectTab(tab, focus = true) {
   for (const item of tabs) {
     const selected = item === tab;
     item.setAttribute('aria-selected', selected);
@@ -33,7 +33,7 @@ function selectTab(tab) {
     }
     render();
   }
-  tab.focus();
+  if (focus) tab.focus();
 }
 tabs.forEach((tab, index) => {
   tab.onclick = () => selectTab(tab);
@@ -180,7 +180,7 @@ try {
 } catch {
   message.textContent = 'Could not load saved movies. Download your CSV before leaving.';
 }
-render();
+selectTab(document.getElementById('watchedTab'), false);
 
 form.onsubmit = event => {
   event.preventDefault();

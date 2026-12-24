@@ -1,7 +1,6 @@
 const tabs = [...document.querySelectorAll('[role=tab]')];
 let showWatched = false;
 const panel = document.getElementById('list');
-const moveStatus = document.getElementById('moveStatus');
 function clearFilters() {
   active = 'all';
   qEl.value = '';
@@ -21,11 +20,7 @@ function selectTab(tab, focus = true) {
     showWatched = nextWatched;
     document.getElementById('ratingHeading').hidden = !showWatched;
     panel.setAttribute('aria-labelledby', tab.id);
-    moveStatus.textContent = '';
-    document.getElementById('localAdd').closest('.controls').hidden = showWatched;
-    document.getElementById('tracking').textContent = showWatched
-      ? 'Highest ratings first.' + (hasForm ? ' Ratings submitted in Airtable stay there. Stars here show previously saved scores.' : '')
-      : 'Your list stays in this browser.';
+    document.getElementById('tracking').textContent = showWatched ? 'Highest ratings first.' : '';
     for (const [name, sorted] of [['year', !showWatched], ['rating', showWatched]]) {
       const heading = document.getElementById(name + 'Heading');
       heading.textContent = (name === 'year' ? 'Year' : 'Rating') + (sorted ? ' ↓' : '');
@@ -46,52 +41,28 @@ tabs.forEach((tab, index) => {
   };
 });
 
-const storageKey = 'holidates.additions.v1';
 const message = document.getElementById('status');
-const form = document.getElementById('movie');
-const modal = form.closest('dialog');
 const download = document.getElementById('csv');
-const additions = [];
-for (const kind of kinds) form.elements.kind.add(new Option(kind, kind));
 function movieLink(movie) {
   const direct = /^https:\/\/(?:www\.)?imdb\.com\/title\/tt\d+\/?$/.test(movie.u);
   const href = direct ? movie.u : 'https://www.imdb.com/find/?q=' + encodeURIComponent(movie.t) + '&s=tt';
   return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${direct ? 'IMDb' : 'Search'} ↗</a>`;
 }
 
-const localAdd = document.getElementById('localAdd');
 const formUrl = window.HOLIDATES_FORM_URL || '';
 const hasForm = /^https:\/\/airtable\.com\/(?:app\w+\/pag\w+\/form|shr\w+)\/?$/.test(formUrl);
 if (hasForm) {
-  const add = document.createElement('a');
-  add.id = 'add';
-  add.className = 'btn';
+  const add = document.getElementById('add');
   add.href = formUrl;
-  add.target = '_blank';
-  add.rel = 'noopener noreferrer';
-  add.textContent = '+ Add movie';
-  localAdd.before(add);
-  localAdd.classList.add('ghost');
-  localAdd.textContent = 'Add to this browser only';
-  message.textContent = 'Add movie opens Airtable in a new tab. Submissions appear in Airtable only.';
+  add.hidden = false;
 } else if (formUrl) {
-  message.textContent = 'Invalid Airtable form link. You can still save movies in this browser.';
+  message.textContent = 'Invalid Airtable form link.';
 }
-localAdd.onclick = () => {
-  form.reset();
-  if (active !== 'all') form.elements.kind.value = active;
-  modal.showModal();
-};
-document.getElementById('cancel').onclick = () => modal.close();
 
-const trackingKey = 'holidates.tracking.v1';
-let tracking = new Map();
-let visibleMovies = [];
-for (const movie of DATA) movie.key = JSON.stringify([movie.t, movie.y]);
-try {
-  tracking = new Map(JSON.parse(localStorage.getItem(trackingKey) || '[]'));
-} catch {
-  message.textContent = 'Saved ratings could not be loaded. Export your changes before leaving.';
+const starter = DATA.slice();
+const tracking = new Map();
+function movieKey(movie) {
+  return JSON.stringify([movie.t.trim().toLowerCase().replace(/\s+/g, ' '), Number(movie.y)]);
 }
 
 function trackingCells(movie) {
@@ -110,32 +81,9 @@ function trackingCells(movie) {
   return `<td class="rating">${score}${link || (score ? '' : '—')}</td>`;
 }
 
-function saveTracking(movie, state) {
-  if (state.watched || state.rating) tracking.set(movie.key, state);
-  else tracking.delete(movie.key);
-  try {
-    localStorage.setItem(trackingKey, JSON.stringify([...tracking]));
-  } catch {
-    message.textContent = 'Could not save in this browser. Download your CSV before leaving.';
-  }
-  updateDownload();
-  render();
-}
-
-rowsEl.addEventListener('click', event => {
-  const control = event.target.closest('button[data-move]');
-  if (!control) return;
-  const movie = visibleMovies[control.closest('tr').sectionRowIndex];
-  const state = tracking.get(movie.key) || {};
-  state.watched = !showWatched;
-  moveStatus.textContent = movie.t + ' moved to ' + (state.watched ? 'Watched' : 'Watchlist') + '.';
-  saveTracking(movie, state);
-});
-
 function refreshList() {
   DATA.sort((a, b) => Number(b.y) - Number(a.y));
-  document.title = `Holiday Rom-Com Watchlist — ${DATA.length} movies for family movie night`;
-  document.getElementById('movieTotal').textContent = DATA.length;
+  document.title = `Holiday Rom-Com Watchlist — ${DATA.length} movies`;
   const stats = document.querySelectorAll('.stat b');
   stats[0].textContent = DATA.length;
   kinds.forEach((kind, index) => {
@@ -149,14 +97,9 @@ function refreshList() {
 }
 
 function updateDownload() {
-  if (!additions.length && !tracking.size) {
-    if (download.protocol === 'blob:') URL.revokeObjectURL(download.href);
-    download.href = 'holiday-romcom-watchlist.csv';
-    return;
-  }
   const header = 'Title,Year,Kind,Note,IMDb URL,Watched,Rating,Watched On,Rated By';
   function quote(value) {
-    const safe = /^[=+@-]/.test(value) ? "'" + value : String(value);
+    const safe = /^\s*[=+@-]/.test(value) ? "'" + value : String(value);
     return '"' + safe.replaceAll('"', '""') + '"';
   }
   const lines = DATA.map(d => {
@@ -169,37 +112,51 @@ function updateDownload() {
   download.download = 'holiday-romcom-watchlist.csv';
   download.textContent = '⬇ Download the CSV (' + DATA.length + ' movies)';
 }
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  // New additions are prepended, so positions from the end stay stable.
-  saved.forEach((movie, i) => { movie.key = 'local-' + (saved.length - i - 1); });
-  additions.push(...saved);
-  DATA.unshift(...additions);
+
+// The form is the only write path. Match titles together with their release year.
+function displayMovies(records) {
+  const catalog = new Map(starter.map(movie => [movieKey(movie), movie]));
+  tracking.clear();
+  for (const record of records) {
+    const key = movieKey(record);
+    if (!catalog.has(key)) {
+      catalog.set(key, {t:record.t, y:record.y, k:kinds.includes(record.k) ? record.k : '', n:'', u:''});
+    }
+    if (record.watched) tracking.set(key, {watched:true, rating:record.rating || 0});
+  }
+  DATA.length = 0;
+  for (const [key, movie] of catalog) DATA.push({...movie, key});
   refreshList();
-} catch {
-  message.textContent = 'Could not load saved movies. Download your CSV before leaving.';
+  render();
 }
+
+let snapshot = window.HOLIDATES_MOVIES || [];
+displayMovies(snapshot);
 selectTab(document.getElementById('watchedTab'), false);
 
-form.onsubmit = event => {
-  event.preventDefault();
-  const fields = new FormData(form);
-  const url = fields.get('url').match(/^https:\/\/(?:www\.)?imdb\.com\/title\/(tt\d+)/);
-  const movie = {
-    key: 'local-' + additions.length,
-    t: fields.get('title').trim(), y: fields.get('year'), k: fields.get('kind'),
-    n: fields.get('note').trim(), u: url ? 'https://www.imdb.com/title/' + url[1] + '/' : ''
-  };
-  additions.unshift(movie);
-  DATA.unshift(movie);
+let loading = false;
+async function syncMovies() {
+  if (loading || document.hidden) return;
+  loading = true;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(additions));
-    message.textContent = movie.t + ' saved in this browser and included in your CSV.';
+    const response = await fetch('/api/movies', {cache:'no-store'});
+    if (!response.ok) throw new Error();
+    const records = await response.json();
+    if (!Array.isArray(records) || records.some(item => !item?.t || typeof item.t !== 'string' || !Number.isInteger(item.y))) throw new Error();
+    if (JSON.stringify(records) !== JSON.stringify(snapshot)) {
+      displayMovies(records);
+      snapshot = records;
+    }
+    message.textContent = '';
   } catch {
-    message.textContent = 'Browser storage unavailable. Download your CSV before leaving.';
+    message.textContent = 'Airtable refresh unavailable. Showing the last loaded list.';
+  } finally {
+    loading = false;
   }
-  modal.close();
-  qEl.value = '';
-  refreshList();
-  document.querySelector('[data-k="all"]').click();
-};
+}
+if (window.HOLIDATES_LIVE) {
+  syncMovies();
+  window.addEventListener('focus', syncMovies);
+  document.addEventListener('visibilitychange', syncMovies);
+  setInterval(syncMovies, 60000);
+}

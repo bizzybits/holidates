@@ -19,7 +19,7 @@ page = r'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holiday Rom-Com Watchlist — __COUNT__ movies for family movie night</title>
+<title>Holiday Rom-Com Watchlist — __COUNT__ movies</title>
 <style>
 :root{--bg:#fffaf4;--card:#fff;--ink:#2b2119;--muted:#7a6a5c;--line:#eadfd2;--accent:#b23a2e;--accent2:#1f6b5c;--chip:#f6e9dc}
 @media (prefers-color-scheme:dark){:root{--bg:#1b1613;--card:#241e1a;--ink:#f3ece4;--muted:#b9a999;--line:#3a302a;--accent:#ff8a7a;--accent2:#6fd0bd;--chip:#332a24}}
@@ -81,11 +81,6 @@ button{cursor:pointer;font:inherit}
 #setup{max-width:820px;overflow-wrap:anywhere}
 #setup h1{font-size:28px}
 #setup table{display:block;overflow:auto;background:var(--card)}
-dialog{width:min(420px,94vw);color:var(--ink)}
-dialog::backdrop{background:#0007}
-dialog h2{margin:0}
-dialog label{display:block;margin:12px 0;font-weight:600}
-dialog input,dialog select{display:block;width:100%;font:inherit;font-weight:400;padding:8px;border:1px solid var(--line);border-radius:7px;color:inherit;background:var(--bg)}
 __WINTER_CSS__
 </style>
 </head>
@@ -93,14 +88,14 @@ __WINTER_CSS__
 <div class="wrap">
 <header>
   <div>
-    <div class="eyebrow">❄ Family movie night</div>
+    <div class="eyebrow">❄ Elizabeth and Diego Present</div>
     <h1>Holiday Rom-Com Watchlist</h1>
-    <p class="sub">Pick from <span id="movieTotal">__COUNT__</span> holiday favorites, from classic romances to New Year’s comedies. Find the CSV and import instructions in the Airtable Setup tab.</p>
+    <p class="sub">We love watching holiday rom coms and want to share our list with you! Love you!</p>
   </div>
 </header>
 
 <div class="stats">
-  <div class="stat"><b>__COUNT__</b>movies</div>
+  <div class="stat"><b id="movieTotal">__COUNT__</b>movies</div>
   <div class="stat"><b>__CHRISTMAS__</b>Christmas</div>
   <div class="stat"><b>__HOLIDAY__</b>Holiday (incl. Hanukkah)</div>
   <div class="stat"><b>__NYE__</b>New Year's</div>
@@ -122,30 +117,16 @@ __WINTER_CSS__
 </section>
 <section id="list" role="tabpanel" aria-labelledby="listTab">
 <div class="controls">
-  <button class="btn" id="localAdd">+ Add movie</button>
-  <span class="count" id="status" role="status">Movies you add stay in this browser and appear in your CSV download.</span>
+  <a class="btn" id="add" target="_blank" rel="noopener noreferrer" hidden>Open Airtable form</a>
+  <span class="count" id="status" role="status"></span>
 </div>
-<dialog class="card" aria-labelledby="newTitle">
-  <form id="movie">
-    <h2 id="newTitle">Add to this browser only</h2>
-    <p>Only the title is required. This saves to your browser and doesn’t sync to Airtable.</p>
-    <label>Title<input name="title" required pattern=".*\S.*" autofocus maxlength="250"></label>
-    <label>Year<input type="number" name="year" min="1888" max="9999"></label>
-    <label>Kind<select name="kind"></select></label>
-    <label>Note<input name="note" maxlength="500"></label>
-    <label>IMDb URL<input type="url" name="url" placeholder="https://www.imdb.com/title/tt…" pattern="https://(www\.)?imdb\.com/title/tt[0-9]+.*" title="Use an HTTPS IMDb title link"></label>
-    <div class="controls"><button class="btn">Save movie</button>
-    <button type="button" class="btn ghost" id="cancel">Cancel</button></div>
-  </form>
-</dialog>
 <div class="controls">
   <input id="q" type="search" placeholder="Search title, year, or note…" aria-label="Search movies">
   <button class="chip on" data-k="all">All</button>
   __FILTER_BUTTONS__
   <span class="count" id="count"></span>
 </div>
-<p class="count" id="tracking">Your list stays in this browser.</p>
-<p id="moveStatus" role="status"></p>
+<p class="count" id="tracking"></p>
 <div id="empty" class="card" hidden>
   <p id="emptyText"></p>
   <button id="resetView" class="chip"></button>
@@ -158,10 +139,9 @@ __WINTER_CSS__
 </div>
 
 <footer>
-  <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. Watched and Rating reflect your selections. Watched On and Rated By are blank for you to fill in.</p>
+  <p><b>What the CSV contains:</b> <code>Title, Year, Kind, Note, IMDb URL, Watched, Rating, Watched On, Rated By</code>. Watched and Rating reflect the displayed list. Watched On and Rated By are blank for you to fill in.</p>
   <p>IMDb search links use the movie title. The starter CSV leaves IMDb URLs blank so you can add your own links.</p>
   <p><b>Honest curation:</b> holiday comedies that lean light on romance are noted as such in their <code>Note</code> (e.g. <i>Christmas with the Kranks</i>, <i>Jingle All the Way</i>, <i>Last Holiday</i>); <i>Sleepless in Seattle</i> is the lone <code>Rom-com-adjacent</code> pick. Clearly non-holiday or non-romantic Christmas titles were left out.</p>
-  <p>The CSV includes the starter list and movies added to this browser. It does not pull records from Airtable.</p>
 </footer>
 </section>
 </div>
@@ -179,14 +159,13 @@ function render(){
   const collection = DATA.filter(d => Boolean(tracking.get(d.key)?.watched) === showWatched);
   const out = collection.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
   if (showWatched) out.sort((a,b) => (tracking.get(b.key)?.rating || 0) - (tracking.get(a.key)?.rating || 0));
-  visibleMovies = out;
-  rowsEl.innerHTML = out.map(d => `<tr><td class="t"><span>${esc(d.t)}</span><button type="button" data-move aria-label="Move ${esc(d.t)} ${esc(d.y)} to ${showWatched ? 'Watchlist' : 'Watched'}">Move to ${showWatched ? 'Watchlist' : 'Watched'}</button></td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
+  rowsEl.innerHTML = out.map(d => `<tr><td class="t"><span>${esc(d.t)}</span></td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k] || ''}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
   countEl.textContent = out.length + ' of ' + collection.length + (showWatched ? ' watched' : ' to watch');
   document.querySelector('.tablewrap').hidden = !out.length;
   document.getElementById('empty').hidden = Boolean(out.length);
   if (!out.length) {
     document.getElementById('emptyText').textContent = collection.length ? 'No movies match your filters.'
-      : showWatched ? 'No watched movies yet. Choose Move to Watched on your Watchlist.' : 'You’ve watched everything on your list.';
+      : showWatched ? 'No watched movies yet.' : 'You’ve watched everything on your list.';
     const reset = document.getElementById('resetView');
     reset.textContent = collection.length ? 'Clear filters' : showWatched ? 'Open Watchlist' : 'See watched movies';
     reset.onclick = () => {

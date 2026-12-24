@@ -24,8 +24,8 @@ function selectTab(tab, focus = true) {
     moveStatus.textContent = '';
     document.getElementById('localAdd').closest('.controls').hidden = showWatched;
     document.getElementById('tracking').textContent = showWatched
-      ? 'Uncheck Watched to return a movie to your Watchlist.' + (hasForm ? ' Ratings submitted in Airtable stay there. Stars here show previously saved scores.' : '')
-      : 'Check Watched to move a movie to the Watched tab. Checkmarks stay in this browser.';
+      ? 'Highest ratings first.' + (hasForm ? ' Ratings submitted in Airtable stay there. Stars here show previously saved scores.' : '')
+      : 'Your list stays in this browser.';
     for (const [name, sorted] of [['year', !showWatched], ['rating', showWatched]]) {
       const heading = document.getElementById(name + 'Heading');
       heading.textContent = (name === 'year' ? 'Year' : 'Rating') + (sorted ? ' ↓' : '');
@@ -97,8 +97,7 @@ try {
 function trackingCells(movie) {
   const state = tracking.get(movie.key);
   const name = esc(movie.t + ' ' + movie.y);
-  const checkbox = `<td class="watched"><label><input type="checkbox" aria-label="Watched ${name}" ${state?.watched ? 'checked' : ''}><span>Watched</span></label></td>`;
-  if (!showWatched) return checkbox;
+  if (!showWatched) return '';
   const stars = [1,2,3,4,5].map(n => n <= state.rating ? '<span class="filled">★</span>' : '☆').join('');
   let link = '';
   if (hasForm) {
@@ -108,7 +107,7 @@ function trackingCells(movie) {
     link = `<a data-rate href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Rate ${name} in Airtable">Rate in Airtable</a>`;
   }
   const score = state.rating ? `<div role="img" aria-label="${state.rating} out of 5">${stars}</div>` : '';
-  return checkbox + `<td class="rating">${score}${link || (score ? '' : '—')}</td>`;
+  return `<td class="rating">${score}${link || (score ? '' : '—')}</td>`;
 }
 
 function saveTracking(movie, state) {
@@ -123,12 +122,12 @@ function saveTracking(movie, state) {
   render();
 }
 
-rowsEl.addEventListener('change', event => {
-  const control = event.target.closest('input[type=checkbox]');
+rowsEl.addEventListener('click', event => {
+  const control = event.target.closest('button[data-move]');
   if (!control) return;
   const movie = visibleMovies[control.closest('tr').sectionRowIndex];
   const state = tracking.get(movie.key) || {};
-  state.watched = control.checked;
+  state.watched = !showWatched;
   moveStatus.textContent = movie.t + ' moved to ' + (state.watched ? 'Watched' : 'Watchlist') + '.';
   saveTracking(movie, state);
 });

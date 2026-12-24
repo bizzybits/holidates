@@ -144,7 +144,7 @@ __WINTER_CSS__
   __FILTER_BUTTONS__
   <span class="count" id="count"></span>
 </div>
-<p class="count" id="tracking">Check Watched to move a movie to the Watched tab. Checkmarks stay in this browser.</p>
+<p class="count" id="tracking">Your list stays in this browser.</p>
 <p id="moveStatus" role="status"></p>
 <div id="empty" class="card" hidden>
   <p id="emptyText"></p>
@@ -152,7 +152,7 @@ __WINTER_CSS__
 </div>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Title</th><th id="yearHeading" aria-sort="descending">Year ↓</th><th>Watched</th><th id="ratingHeading" hidden>Rating</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
+<thead><tr><th>Title</th><th id="yearHeading" aria-sort="descending">Year ↓</th><th id="ratingHeading" hidden>Rating</th><th>Kind</th><th>Note</th><th>IMDb</th></tr></thead>
 <tbody id="rows">__STARTER_ROWS__</tbody>
 </table>
 </div>
@@ -180,13 +180,13 @@ function render(){
   const out = collection.filter(d => (active==='all'||d.k===active) && (!q || (d.t+' '+d.y+' '+d.n+' '+d.k).toLowerCase().includes(q)));
   if (showWatched) out.sort((a,b) => (tracking.get(b.key)?.rating || 0) - (tracking.get(a.key)?.rating || 0));
   visibleMovies = out;
-  rowsEl.innerHTML = out.map(d => `<tr><td class="t">${esc(d.t)}</td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
+  rowsEl.innerHTML = out.map(d => `<tr><td class="t"><span>${esc(d.t)}</span><button type="button" data-move aria-label="Move ${esc(d.t)} ${esc(d.y)} to ${showWatched ? 'Watchlist' : 'Watched'}">Move to ${showWatched ? 'Watchlist' : 'Watched'}</button></td><td class="y">${esc(d.y)}</td>${trackingCells(d)}<td class="category"><span class="tag ${cls[d.k]}">${esc(d.k)}</span></td><td class="n">${esc(d.n)}</td><td>${movieLink(d)}</td></tr>`).join('');
   countEl.textContent = out.length + ' of ' + collection.length + (showWatched ? ' watched' : ' to watch');
   document.querySelector('.tablewrap').hidden = !out.length;
   document.getElementById('empty').hidden = Boolean(out.length);
   if (!out.length) {
     document.getElementById('emptyText').textContent = collection.length ? 'No movies match your filters.'
-      : showWatched ? 'No watched movies yet. Check Watched on a movie to see it here.' : 'You’ve watched everything on your list.';
+      : showWatched ? 'No watched movies yet. Choose Move to Watched on your Watchlist.' : 'You’ve watched everything on your list.';
     const reset = document.getElementById('resetView');
     reset.textContent = collection.length ? 'Clear filters' : showWatched ? 'Open Watchlist' : 'See watched movies';
     reset.onclick = () => {
@@ -213,7 +213,7 @@ document.querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('clic
 # Include readable starter rows even when scripts are blocked or unavailable.
 starter_rows = "".join(
     f'<tr><td class="t">{html.escape(d["t"])}</td><td class="y">{d["y"]}</td>'
-    f'<td></td><td class="category">{html.escape(d["k"])}</td>'
+    f'<td class="category">{html.escape(d["k"])}</td>'
     f'<td class="n">{html.escape(d["n"])}</td><td></td></tr>'
     for d in data
 )

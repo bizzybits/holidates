@@ -109,8 +109,8 @@ __WINTER_CSS__
 </div>
 
 <div class="tabs" role="tablist" aria-label="Movie night">
-  <button role="tab" id="listTab" aria-controls="list" aria-selected="true">Watchlist</button>
   <button role="tab" id="watchedTab" aria-controls="list" aria-selected="false" tabindex="-1">Watched (<span id="watchedCount">0</span>)</button>
+  <button role="tab" id="listTab" aria-controls="list" aria-selected="true">Watchlist</button>
   <button role="tab" id="setupTab" aria-controls="setup" aria-selected="false" tabindex="-1">Airtable Setup</button>
 </div>
 <section id="setup" role="tabpanel" aria-labelledby="setupTab" hidden tabindex="0">

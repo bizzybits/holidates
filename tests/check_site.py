@@ -30,6 +30,11 @@ with sync_playwright() as pw:
         page.goto((site / "index.html").resolve().as_uri())
         assert page.get_attribute("#watchedTab", "aria-selected") == "true"
         assert page.is_visible("#empty")
+        assert page.locator('[role=tab]').evaluate_all("tabs => tabs.map(t => t.id)") == ["watchedTab", "listTab", "setupTab"]
+        page.press("#watchedTab", "ArrowRight")
+        assert page.get_attribute("#listTab", "aria-selected") == "true"
+        page.press("#listTab", "Home")
+        assert page.get_attribute("#watchedTab", "aria-selected") == "true"
         page.click("#listTab")
         page.wait_for_selector("#rows tr")
         assert page.locator("#rows tr").count() == len(records)

@@ -12,9 +12,17 @@ Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, searc
 2. Choose **Watchlist** to browse the remaining movies. Search by title, year, or a word in the notes. Use the holiday filters to narrow the list. The total beside the filters counts every movie in the current tab, even while you search or filter.
 3. Choose **Airtable Setup → Download the CSV** to save the full list. Only watched movies export scores. The note beside the download explains which details you can add to your copy.
 
+### Ask Holidates (optional)
+
+Open **✨ Ask Holidates**, type a request or select a prompt, then choose **Find a movie**.
+Expect up to three suggestions, usually unwatched. Try “A Christmas movie with reindeer”
+or “Based on our favorites”. Results depend on the available plot notes and can be wrong.
+
+![Example suggestion with simulated model output](docs/screenshots/ask.png)
+
 ### Updating the list
 
-When configured, **Open Airtable form** opens a separate tab. Enter the title and release year exactly as listed. For a new movie, leave **Watched** unchecked to add it to the watchlist. To mark a film watched, check **Watched** and optionally choose a rating. Submit the form to save. Opening it or closing it without submitting leaves the list unchanged.
+Keep the Airtable form private and open it from your own bookmark. Restrict access in Airtable if the link was previously public. Enter the title and release year exactly as listed. For a new movie, leave **Watched** unchecked to add it to the watchlist. To mark a film watched, check **Watched** and optionally choose a rating. Submit the form to save. Opening it or closing it without submitting leaves the list unchanged.
 
 The website has no local editing controls. The live feed reads the shared Airtable table, so changes made directly by base editors also appear. Previously saved browser history remains in browser storage and is not uploaded or used to override the shared list.
 
@@ -55,14 +63,13 @@ Keep deployment configuration outside Git. For a static preview, the repository 
 
 ```sh
 mkdir -p deploy/app
-cp -R site deploy/app/
+cp -R site agent deploy/app/
 cp server.mjs deploy/app/
 ```
 
-In the deployment copy of `site/config.js`, configure the public form link and enable the same-origin feed.
+In the deployment copy of `site/config.js`, enable the same-origin feed.
 
 ```js
-window.HOLIDATES_FORM_URL = "https://airtable.com/appEXAMPLE/pagEXAMPLE/form";
 window.HOLIDATES_LIVE = true;
 ```
 
@@ -72,9 +79,27 @@ The feed reads **Title**, **Year**, **Kind**, **Watched ✓** (checkbox), **Rati
 
 The page checks for updates on load, when you return to the tab, and every minute while visible. The server caches reads for one minute. Airtable automation delays and API limits can affect refresh time. For a fallback, set `window.HOLIDATES_MOVIES` in the deployment config to a public array of objects with `t` (title), `y` (year), `k` (kind), `watched` and `rating`. A failed refresh retains the last loaded list.
 
+### Enable recommendations on Node.js
+
+Set `OPENAI_API_KEY` in the server secret store and add `window.HOLIDATES_AGENT = true;`
+to the deployment copy of `site/config.js`. Keep the Airtable feed enabled. Remove any
+legacy form URL from both the deployed configuration and embedded snapshots before publication.
+Static hosting alone cannot serve recommendations.
+
+`POST /api/recommendations` accepts JSON with a `query` of up to 400 characters.
+The server shares the one-minute feed cache and joins it to `agent/catalog.json` by
+normalized title and year. Rebuild after CSV edits. GPT-4.1 mini selects search filters
+and ranks matches using structured output. OpenAI receives the request, candidate movie
+details and up to eight favorites rated four or five stars. No Airtable write access is used.
+The server validates IDs and renders explanations as plain text.
+
+Each request uses at most two model calls. The public route allows 20 requests per UTC hour
+per process, resetting on restart. This is a shared limit, not a billing cap. Configure
+provider spending alerts and restrict access at the host if needed.
+
 ### Publishing a static snapshot
 
-For static hosting, copy `site/` into a clean deployment directory such as `deploy/app/site/`. Set the public form URL and `window.HOLIDATES_MOVIES` in that copy of `config.js`, leaving live polling off. Use only trusted public configuration. Escape `<` in JSON strings as `\u003c`.
+For static hosting, copy `site/` into a clean deployment directory such as `deploy/app/site/`. Set `window.HOLIDATES_MOVIES` in that copy of `config.js`, leaving live polling off. Use only trusted public configuration. Escape `<` in JSON strings as `\u003c`.
 
 ```sh
 python3 build/embed_config.py deploy/app/site
@@ -94,7 +119,11 @@ After rebuilding, run the browser checks from the repository root.
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/check_site.py
-node --test tests/server.test.mjs
+node --test tests/*.test.mjs
 ```
 
-These checks use a sample form URL and do not submit any records.
+These checks simulate OpenAI and Airtable. They verify legacy settings cannot restore the form button.
+
+For an optional **paid** evaluation, run `node tests/evaluate.mjs` with the server key
+in the environment. This runs the prompts in `tests/evals.json` using synthetic ratings.
+Review the printed explanations for accuracy and relevance, especially the favorites prompt.

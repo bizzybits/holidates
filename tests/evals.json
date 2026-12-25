@@ -1,0 +1,8 @@
+[
+  {"query":"A Christmas movie with reindeer","terms":["reindeer"],"expected":"The Santa Clause"},
+  {"query":"A Christmas movie from the 90s","terms":["Christmas"],"from":1990,"to":1999},
+  {"query":"Something we haven't seen","terms":[]},
+  {"query":"Cozy small-town vibes","terms":["small town"],"expected":"Christmas Land"},
+  {"query":"A movie about a Martian submarine","terms":["Martian submarine"],"empty":true},
+  {"query":"Based on our favorites","terms":[],"favorites":true}
+]

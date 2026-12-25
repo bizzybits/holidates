@@ -49,16 +49,6 @@ function movieLink(movie) {
   return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${direct ? 'IMDb' : 'Search'} ↗</a>`;
 }
 
-const formUrl = window.HOLIDATES_FORM_URL || '';
-const hasForm = /^https:\/\/airtable\.com\/(?:app\w+\/pag\w+\/form|shr\w+)\/?$/.test(formUrl);
-if (hasForm) {
-  const add = document.getElementById('add');
-  add.href = formUrl;
-  add.hidden = false;
-} else if (formUrl) {
-  message.textContent = 'Invalid Airtable form link.';
-}
-
 const starter = DATA.slice();
 const tracking = new Map();
 function movieKey(movie) {
@@ -151,4 +141,51 @@ if (window.HOLIDATES_LIVE) {
   window.addEventListener('focus', syncMovies);
   document.addEventListener('visibilitychange', syncMovies);
   setInterval(syncMovies, 60000);
+}
+
+if (window.HOLIDATES_AGENT && location.protocol.startsWith('http')) {
+  const form = document.getElementById('suggest');
+  const mood = document.getElementById('mood');
+  const status = document.getElementById('suggestStatus');
+  const cards = document.getElementById('picks');
+  document.getElementById('ask').hidden = false;
+  for (const idea of form.querySelectorAll('.ideas button')) {
+    idea.onclick = () => {
+      mood.value = idea.textContent;
+      mood.focus();
+    };
+  }
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!mood.value.trim() || form.getAttribute('aria-busy') === 'true') return;
+    form.setAttribute('aria-busy','true');
+    for (const field of form.elements) field.disabled = true;
+    cards.replaceChildren();
+    status.textContent = 'Checking the watchlist…';
+    try {
+      const response = await fetch('/api/recommendations',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({query:mood.value.trim()}),signal:AbortSignal.timeout(35000)
+      });
+      if (response.status === 429) {
+        status.textContent = 'Hourly suggestion limit reached. Try again next hour.';
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const picks = await response.json();
+      for (const pick of picks) {
+        const card = document.createElement('article');
+        const heading = document.createElement('strong');
+        heading.textContent = pick.title + ' (' + pick.year + ')' + (pick.watched ? ' · Watched' : '');
+        card.append(heading,pick.reason);
+        cards.append(card);
+      }
+      status.textContent = picks.length ? 'Tonight’s picks' : 'No confirmed matches. Try a different theme or year.';
+    } catch {
+      status.textContent = 'Suggestions are unavailable right now. You can still browse the watchlist.';
+    } finally {
+      form.removeAttribute('aria-busy');
+      for (const field of form.elements) field.disabled = false;
+    }
+  };
 }

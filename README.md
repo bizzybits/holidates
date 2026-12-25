@@ -1,20 +1,22 @@
 # Holidates
 
-Find a holiday movie for family night. Browse 199 picks from 1939 to 2023, search by title or year, and filter by holiday. The Watchlist shows the newest releases first.
+Find a holiday movie for family night. Browse the live watchlist, search by title or year, and filter by holiday. The Watchlist shows the newest releases first.
 
-**Live watchlist** · <https://holiday-romcom-watchlist.hivecodes.app/>
+**Live watchlist** · <https://holidates.onrender.com/>
+
+[Architecture, design decisions and security review](docs/architecture.md)
 
 **[Download the Airtable CSV](https://raw.githubusercontent.com/bizzybits/holidates/main/holiday-romcom-watchlist.csv)** · [Setup guide](AIRTABLE-SETUP-GUIDE.md) · [Movie sources and reuse](DATA.md)
 
 ## How to use Holidates
 
-1. Open [Holidates](https://holiday-romcom-watchlist.hivecodes.app/). **Watched** lists the highest ratings first. A dash means the movie has no score.
+1. Open [Holidates](https://holidates.onrender.com/). **Watched** lists the highest ratings first. A dash means the movie has no score.
 2. Choose **Watchlist** to browse the remaining movies. Search by title, year, or a word in the notes. Use the holiday filters to narrow the list. The total beside the filters counts every movie in the current tab, even while you search or filter.
 3. Choose **Airtable Setup → Download the CSV** to save the full list. Only watched movies export scores. The note beside the download explains which details you can add to your copy.
 
-### Ask Holidates (optional)
+### Ask Holidates
 
-Open **✨ Ask Holidates**, type a request or select a prompt, then choose **Find a movie**.
+On the live site, open **✨ Ask Holidates**, type a request or select a prompt, then choose **Find a movie**.
 Expect up to three suggestions, usually unwatched. Try “A Christmas movie with reindeer”
 or “Based on our favorites”. Results depend on the available plot notes and can be wrong.
 
@@ -56,6 +58,21 @@ python3 build/make_site.py
 ```
 
 Open `site/index.html` to preview the watchlist.
+
+## Deploy on Render
+
+The live app runs as a Node.js web service. The starter CSV contains 199 movies from 1939 to 2023. The live list changes as you update Airtable.
+
+1. Connect the GitHub repository to a Render **Web Service**. Select `main`, choose Node, and leave the root directory blank.
+2. Use the following build command to enable the live feed and recommendations in the deployed copy of `site/config.js`.
+
+   ```sh
+   echo 'window.HOLIDATES_LIVE = true; window.HOLIDATES_AGENT = true;' > site/config.js
+   ```
+
+3. Set the start command to `node server.mjs`.
+4. In Render’s **Environment** settings, add `AIRTABLE_BASE` (base ID), `AIRTABLE_TABLE` (table ID), `AIRTABLE_TOKEN` (read-only token for that base), and `OPENAI_API_KEY`. Keep credentials out of Git and browser files.
+5. Deploy, check that `/api/movies` returns the watchlist, then try **Ask Holidates**. Recommendations use the paid OpenAI API even on Render’s free plan.
 
 ## Airtable setup for the website
 

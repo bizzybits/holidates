@@ -1,4 +1,4 @@
-import csv, json, html
+import csv, json, html, re
 from pathlib import Path
 from markdown_it import MarkdownIt
 
@@ -13,6 +13,25 @@ if any(r[field] for r in rows for field in ("IMDb URL", "Watched", "Rating", "Wa
 data = [{"t": r["Title"], "y": int(r["Year"]), "k": r["Kind"], "n": r["Note"], "u": r["IMDb URL"]} for r in rows]
 kinds = ["Christmas", "Holiday", "New Year's", "Rom-com-adjacent"]
 counts = {k: sum(1 for d in data if d["k"] == k) for k in kinds}
+
+# Search hints are derived from the notes. Additional facts are sourced in DATA.md.
+themes = {
+    "small town": r"small[- ]town", "second chance": r"exes|old flame|high school sweetheart|rekindle",
+    "pretend relationship": r"fake|pretend", "Christmas magic": r"magic|time loop|time travel|enchanted",
+    "family": r"siblings|parents|daughter|brother|sister", "winter": r"snow|skiing|blizzard",
+    "wedding": r"wedding|bride|groom", "music": r"singer|musician|pop star|songwriter",
+}
+extras = {
+    ("The Santa Clause", 1994): "Tim Allen, flying reindeer and a rooftop sleigh",
+    ("The Santa Clause 2", 2002): "Tim Allen, Elizabeth Mitchell, North Pole, elves and a Christmas Eve marriage deadline",
+}
+catalog = []
+for movie in data:
+    tags = [name for name, pattern in themes.items() if re.search(pattern, movie["n"], re.I)]
+    if extra := extras.get((movie["t"], movie["y"])):
+        tags.append(extra)
+    catalog.append({k: movie[k] for k in ("t", "y", "k", "n")} | {"tags": ", ".join(tags)})
+Path("agent/catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 page = r'''<!doctype html>
 <html lang="en">
@@ -116,9 +135,26 @@ __WINTER_CSS__
   <p><a href="AIRTABLE-SETUP-GUIDE.md" download>Download guide (Markdown)</a></p>
   __GUIDE__
 </section>
+<details id="ask" hidden>
+  <summary><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M6 2 Q7 8 12 9 Q7 10 6 16 Q5 10 0 9 Q5 8 6 2 M13 0 Q13 3 16 4 Q13 4 13 8 Q12 4 9 4 Q12 3 13 0"/></svg> Ask Holidates</summary>
+  <form id="suggest">
+    <label for="mood">What are you in the mood for tonight?</label>
+    <div class="ideas">
+      <button type="button">Surprise me</button><button type="button">Maximum Christmas</button>
+      <button type="button">Make us laugh</button><button type="button">Something romantic</button>
+      <button type="button">Based on our favorites</button><button type="button">Cozy small-town vibes</button>
+    </div>
+    <div class="controls">
+      <input id="mood" required maxlength="400" placeholder="A Christmas movie with reindeer…">
+      <button class="btn">Find a movie</button>
+    </div>
+    <small>Your request, movie details and family favorites go to OpenAI. Leave out personal information.</small>
+  </form>
+  <div id="suggestStatus" role="status"></div>
+  <div id="picks"></div>
+</details>
 <section id="list" role="tabpanel" aria-labelledby="listTab">
 <div class="controls">
-  <a class="btn" id="add" target="_blank" rel="noopener noreferrer" hidden>Open Airtable form</a>
   <span class="count" id="status" role="status"></span>
 </div>
 <div class="controls">

@@ -15,3 +15,11 @@ Five records use these references for the title and release year.
 The starter file leaves IMDb URLs blank. Each search link uses the movie title, and visitors can enter their own links for locally added movies. No IMDb dataset download is needed. See IMDb’s [linking guidelines](https://help.imdb.com/article/imdb/general-information/how-do-i-link-to-a-specific-page-on-your-site/GTRTF6K8UA9JP9QQ) and [dataset restrictions](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX).
 
 The MIT license covers the software. It excludes the CSV, editorial notes, movie selection and embedded copies of that content. No license to third-party material is granted. For a separate distribution, supply your own list or confirm the rights for the content you use. Earlier Git revisions contain direct IMDb links and the original deployment’s form address.
+
+## Recommendation metadata
+
+The generator derives search themes from the starter notes. Extra details for
+[The Santa Clause](https://www.rogerebert.com/reviews/the-santa-clause-1994)
+and [The Santa Clause 2](https://d23.com/a-to-z/santa-clause-2-the-film/)
+come from the linked review and Disney’s D23 archive. Cast and theme coverage
+is partial. No streaming catalog is included.

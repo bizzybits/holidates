@@ -138,7 +138,17 @@ header .sub{color:#deeffa;max-width:53%}
  .tabs{gap:4px;justify-content:space-between}
  .tabs button{font-size:clamp(12px,3.4vw,15px);padding:10px 2px}
 }
-#add[hidden]{display:none}
+#ask{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:16px 0}
+#ask summary{cursor:pointer;color:var(--accent);font-weight:750}
+#suggest{margin:12px 0}
+.ideas,#picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#ask .btn,#mood{cursor:pointer;font:inherit}
+.ideas button{border:1px solid var(--line);border-radius:24px;color:var(--ink);background:var(--chip);padding:5px 10px;font-size:14px}
+.ideas button:hover{border-color:var(--accent)}
+#mood{flex:1 1 260px;min-width:0;cursor:text;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+#ask small{color:var(--muted)}
+#picks article{flex:1 1 230px;background:var(--bg);padding:14px;border-radius:12px;overflow-wrap:anywhere}
+#picks strong{display:block;color:var(--accent);margin-bottom:6px}
 
 </style>
 </head>
@@ -408,9 +418,26 @@ header .sub{color:#deeffa;max-width:53%}
 </ul>
 
 </section>
+<details id="ask" hidden>
+  <summary><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M6 2 Q7 8 12 9 Q7 10 6 16 Q5 10 0 9 Q5 8 6 2 M13 0 Q13 3 16 4 Q13 4 13 8 Q12 4 9 4 Q12 3 13 0"/></svg> Ask Holidates</summary>
+  <form id="suggest">
+    <label for="mood">What are you in the mood for tonight?</label>
+    <div class="ideas">
+      <button type="button">Surprise me</button><button type="button">Maximum Christmas</button>
+      <button type="button">Make us laugh</button><button type="button">Something romantic</button>
+      <button type="button">Based on our favorites</button><button type="button">Cozy small-town vibes</button>
+    </div>
+    <div class="controls">
+      <input id="mood" required maxlength="400" placeholder="A Christmas movie with reindeer…">
+      <button class="btn">Find a movie</button>
+    </div>
+    <small>Your request, movie details and family favorites go to OpenAI. Leave out personal information.</small>
+  </form>
+  <div id="suggestStatus" role="status"></div>
+  <div id="picks"></div>
+</details>
 <section id="list" role="tabpanel" aria-labelledby="listTab">
 <div class="controls">
-  <a class="btn" id="add" target="_blank" rel="noopener noreferrer" hidden>Open Airtable form</a>
   <span class="count" id="status" role="status"></span>
 </div>
 <div class="controls">
@@ -530,16 +557,6 @@ function movieLink(movie) {
   return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${direct ? 'IMDb' : 'Search'} ↗</a>`;
 }
 
-const formUrl = window.HOLIDATES_FORM_URL || '';
-const hasForm = /^https:\/\/airtable\.com\/(?:app\w+\/pag\w+\/form|shr\w+)\/?$/.test(formUrl);
-if (hasForm) {
-  const add = document.getElementById('add');
-  add.href = formUrl;
-  add.hidden = false;
-} else if (formUrl) {
-  message.textContent = 'Invalid Airtable form link.';
-}
-
 const starter = DATA.slice();
 const tracking = new Map();
 function movieKey(movie) {
@@ -632,6 +649,53 @@ if (window.HOLIDATES_LIVE) {
   window.addEventListener('focus', syncMovies);
   document.addEventListener('visibilitychange', syncMovies);
   setInterval(syncMovies, 60000);
+}
+
+if (window.HOLIDATES_AGENT && location.protocol.startsWith('http')) {
+  const form = document.getElementById('suggest');
+  const mood = document.getElementById('mood');
+  const status = document.getElementById('suggestStatus');
+  const cards = document.getElementById('picks');
+  document.getElementById('ask').hidden = false;
+  for (const idea of form.querySelectorAll('.ideas button')) {
+    idea.onclick = () => {
+      mood.value = idea.textContent;
+      mood.focus();
+    };
+  }
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!mood.value.trim() || form.getAttribute('aria-busy') === 'true') return;
+    form.setAttribute('aria-busy','true');
+    for (const field of form.elements) field.disabled = true;
+    cards.replaceChildren();
+    status.textContent = 'Checking the watchlist…';
+    try {
+      const response = await fetch('/api/recommendations',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({query:mood.value.trim()}),signal:AbortSignal.timeout(35000)
+      });
+      if (response.status === 429) {
+        status.textContent = 'Hourly suggestion limit reached. Try again next hour.';
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const picks = await response.json();
+      for (const pick of picks) {
+        const card = document.createElement('article');
+        const heading = document.createElement('strong');
+        heading.textContent = pick.title + ' (' + pick.year + ')' + (pick.watched ? ' · Watched' : '');
+        card.append(heading,pick.reason);
+        cards.append(card);
+      }
+      status.textContent = picks.length ? 'Tonight’s picks' : 'No confirmed matches. Try a different theme or year.';
+    } catch {
+      status.textContent = 'Suggestions are unavailable right now. You can still browse the watchlist.';
+    } finally {
+      form.removeAttribute('aria-busy');
+      for (const field of form.elements) field.disabled = false;
+    }
+  };
 }
 </script>
 </body>

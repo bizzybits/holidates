@@ -1,3 +1,4 @@
+import {recommend} from './agent/recommend.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -44,20 +45,48 @@ const files = new Map(Object.entries({
   'AIRTABLE-SETUP-GUIDE.md':'text/markdown'
 }));
 
-export function app(load = () => readMovies(process.env)) {
+export function app(load = () => readMovies(process.env), {key=process.env.OPENAI_API_KEY,request=fetch}={}) {
   let pending, expires = 0;
+  let hour, count;
+  function cachedMovies() {
+    if (Date.now() >= expires) {
+      expires = Date.now() + 60000;
+      pending = Promise.resolve().then(load);
+    }
+    return pending;
+  }
+  async function suggest(req,res) {
+    const fail = status => res.writeHead(status).end();
+    if (!key) return fail(503);
+    if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') return fail(403);
+    if (req.headers['content-type']?.split(';')[0] !== 'application/json') return fail(415);
+    let query;
+    try {
+      let body = '';
+      req.setEncoding('utf8');
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 2048) return fail(413);
+      }
+      query = JSON.parse(body).query.trim();
+      if (!query || query.length > 400) return fail(400);
+    } catch { return fail(400); }
+    const current = Math.floor(Date.now()/3600000);
+    if (hour !== current) { hour = current; count = 0; }
+    if (++count > 20) return fail(429);
+    try {
+      const picks = await recommend(query,await cachedMovies(),{key,request});
+      res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(picks));
+    } catch { fail(503); }
+  }
   return createServer(async (req,res) => {
     res.setHeader('Cache-Control','no-store');
-    if (req.method !== 'GET') return res.writeHead(405).end();
     const path = req.url.split('?')[0];
+    if (path === '/api/recommendations' && req.method === 'POST') return suggest(req,res);
+    if (req.method !== 'GET') return res.writeHead(405).end();
     if (path === '/api/movies') {
-      // Share one paginated read across visitors and back off on failures.
-      if (Date.now() >= expires) {
-        expires = Date.now() + 60000;
-        pending = load();
-      }
       try {
-        const body = JSON.stringify(await pending);
+        const body = JSON.stringify(await cachedMovies());
         res.writeHead(200, {'Content-Type':'application/json'}).end(body);
       } catch {
         res.writeHead(503).end();

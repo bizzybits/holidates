@@ -7,6 +7,8 @@ def embed(stage):
     page = stage / "index.html"
     markup = page.read_text(encoding="utf-8")
     config = (stage / "config.js").read_text(encoding="utf-8")
+    if "HOLIDATES_FORM_URL" in config:
+        raise ValueError("Remove the private form setting before publishing")
     if "</script" in config.lower():
         raise ValueError("Escape < in public JSON before embedding")
     start = "<!-- HOLIDATES_PUBLIC_START -->"

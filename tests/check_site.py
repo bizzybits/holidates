@@ -18,7 +18,7 @@ assert len(records) == len({(r["Title"], r["Year"]) for r in records}) == 199
 assert any(r["Title"] == "Operation Christmas Drop" and r["Year"] == "2020" for r in records)
 assert all(not any(list(r.values())[4:]) for r in records)
 assert "airtable.com/app" not in (site / "index.html").read_text()
-assert "window.HOLIDATES_FORM_URL = \"\";" in (site / "config.js").read_text()
+assert "HOLIDATES_FORM_URL" not in (site / "config.js").read_text()
 
 valid = "https://airtable.com/appEXAMPLE/pagEXAMPLE/form"
 with sync_playwright() as pw:
@@ -60,9 +60,8 @@ with sync_playwright() as pw:
         def example(year, rating=0):
             return dict(t="Christmas in Connecticut", y=int(year), watched=True, rating=rating)
 
-        assert page.is_visible("#add") == (url == valid)
-        if url == valid:
-            assert page.get_attribute("#add", "href") == valid
+        assert not page.locator("#add, a[href*=airtable][href*=form]").count()
+        assert not page.is_visible("#ask")
         assert not page.locator("[data-rate], #ratingForm").count()
         if url:
             page.fill("#q", "Christmas in Connecticut")
@@ -77,9 +76,7 @@ with sync_playwright() as pw:
             load_records([example(year, 4)])
             assert row.locator(".filled").count() == 4
             assert not row.locator(".rating a, [data-rate]").count()
-            if url == valid:
-                assert page.get_attribute("#add", "href") == valid
-                assert page.get_attribute("#add", "target") == "_blank"
+            assert not page.locator("#add, a[href*=airtable][href*=form]").count()
         if not url:
             page.fill("#q", "Christmas in Connecticut")
             rows = page.locator("#rows tr")
@@ -147,7 +144,13 @@ with sync_playwright() as pw:
         path = urlsplit(route.request.url).path
         if path == "/config.js":
             return route.fulfill(content_type="application/javascript",
-                body=f'window.HOLIDATES_FORM_URL="{valid}";window.HOLIDATES_LIVE=true;')
+                body=f'window.HOLIDATES_FORM_URL="{valid}";window.HOLIDATES_LIVE=true;window.HOLIDATES_AGENT=true;')
+        if path == "/api/recommendations":
+            assert route.request.method == "POST"
+            query = route.request.post_data_json["query"]
+            if query == "Surprise me":
+                return route.fulfill(json=[dict(title="The Santa Clause", year=1994, reason="<b>Reindeer</b>")])
+            return route.fulfill(json=[]) if query == "none" else route.fulfill(status=429)
         if path == "/api/movies":
             assert route.request.method == "GET"
             return route.fulfill(json=current) if current else route.fulfill(status=503)
@@ -159,6 +162,19 @@ with sync_playwright() as pw:
     page.wait_for_selector("#rows .filled")
     assert page.locator("#rows .filled").count() == 3
     assert not page.locator("#rows button, #rows input, #localAdd").count()
+    assert not page.locator("#add").count()
+    page.click("#ask summary")
+    page.click(".ideas button:first-child")
+    page.click("#suggest .btn")
+    page.wait_for_selector("#picks article")
+    assert "<b>Reindeer</b>" in page.inner_text("#picks")
+    assert not page.locator("#picks b").count()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for query, expected in [("none", "No confirmed"), ("limit", "Hourly")]:
+        page.fill("#mood",query)
+        page.click("#suggest .btn")
+        page.wait_for_function("msg => document.querySelector('#suggestStatus').textContent.includes(msg)",arg=expected)
+        assert not page.locator("#picks article").count()
     assert page.eval_on_selector(".tablewrap", "e => e.scrollWidth <= e.clientWidth")
     page.reload()
     page.wait_for_selector("#rows .filled")
@@ -178,7 +194,6 @@ with sync_playwright() as pw:
         shutil.copytree(site, stage)
         for score in (3, 5):
             (stage / "config.js").write_text(
-                f'window.HOLIDATES_FORM_URL = "{valid}";\n'
                 'window.HOLIDATES_MOVIES = [{t:"Operation Christmas Drop",y:2020,'
                 f'watched:true,rating:{score}}}];'
             )
@@ -189,7 +204,7 @@ with sync_playwright() as pw:
             assert page.inner_text("#watchedCount") == "1"
             assert page.locator("#rows .filled").count() == score
             assert not page.locator("#rows .rating a").count()
-            assert page.get_attribute("#add", "href") == valid
+            assert not page.locator("#add").count()
             page.close()
         assert (stage / "index.html").read_text().count("window.HOLIDATES_MOVIES =") == 1
     fallback = browser.new_page(java_script_enabled=False)

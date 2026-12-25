@@ -125,5 +125,12 @@ node --test tests/*.test.mjs
 These checks simulate OpenAI and Airtable. They verify legacy settings cannot restore the form button.
 
 For an optional **paid** evaluation, run `node tests/evaluate.mjs` with the server key
-in the environment. This runs the prompts in `tests/evals.json` using synthetic ratings.
-Review the printed explanations for accuracy and relevance, especially the favorites prompt.
+in the environment. The six baseline prompts in `tests/evals.json` and seven additional
+cases in `tests/evaluate.mjs` use the public catalog and synthetic records only.
+The paired personalization cases swap five-star and one-star ratings across two series.
+Two plot queries check every result against a known title. Three injection cases check
+user and catalog instructions, including a request with no movie intent.
+Each case makes one or two OpenAI calls. Run a subset with, for example,
+`node --test --test-name-pattern=personalization tests/evaluate.mjs`.
+Review the printed reasons for accuracy. Passing these examples does not guarantee
+consistent results across runs or protection against every injection.

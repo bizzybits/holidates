@@ -33,7 +33,7 @@ function mockModel(terms) {
         arguments:JSON.stringify({terms,status:'unseen',from:null,to:null})}}]};
     } else {
       assert.equal(payload.response_format.json_schema.strict,true);
-      const {favorites,candidates} = JSON.parse(payload.messages.at(-1).content);
+      const {favorites,candidates} = JSON.parse(payload.messages.find(m=>m.role==='tool').content);
       assert.equal(favorites[0].rating,5);
       assert.ok(!body.includes('private-fixture-9731'));
       const pick = {id:candidates[0].id,reason:'Try this one.'};
@@ -74,4 +74,10 @@ test('missing key and upstream errors fail privately',async t=>{
     assert.equal(response.status,503);
     assert.equal(await response.text(),'');
   }
+});
+
+test('favorite requests survive a planner searching for literal favorite keywords',async()=>{
+  const picks = await recommend('Based on our favorites',feed,{request:mockModel(['favorites'])});
+  assert.equal(picks.length,1);
+  assert.equal(picks[0].watched,false);
 });
